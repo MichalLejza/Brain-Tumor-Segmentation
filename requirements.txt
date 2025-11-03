@@ -21,7 +21,7 @@ seaborn
 tqdm
 
 # --- Experiment tracking ---
-mlflow==2.14.1
+mlflow==3.5.0rc0
 
 # --- Config & Utils ---
 PyYAML

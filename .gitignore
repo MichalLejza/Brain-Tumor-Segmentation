@@ -16,10 +16,6 @@ venv/
 env/
 ENV/
 
-# --- Data ---
-data/
-!data/**/.gitkeep
-
 # --- Model checkpoints ---
 checkpoints/
 weights/
