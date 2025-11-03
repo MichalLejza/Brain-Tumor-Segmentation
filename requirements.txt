@@ -1,0 +1,33 @@
+# --- Core ML dependencies ---
+torch>=2.4.1
+torchvision>=0.19.1
+torchaudio>=2.4.1
+
+# --- Data handling & processing ---
+numpy>=1.25
+pandas
+scikit-learn
+opencv-python
+Pillow
+SimpleITK                # Obsługa danych MRI (NIfTI, DICOM)
+
+# --- Augmentation ---
+albumentations~=1.4.0
+monai==1.5.1             # Biblioteka medyczna dla Pythona (augmentacja, transforms)
+
+# --- Visualization ---
+matplotlib
+seaborn
+tqdm
+
+# --- Experiment tracking ---
+mlflow==2.14.1
+
+# --- Config & Utils ---
+PyYAML
+loguru
+
+# --- Development / Jupyter ---
+ipykernel
+jupyter
+notebook

@@ -1,0 +1,5 @@
+# --- Main training configuration ---
+
+training:
+  - epochs: 10
+  -
