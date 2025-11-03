@@ -3,9 +3,9 @@
 # =========================
 data:
   raw_dir: '/home/michal/data/MRI'
-  train_dir: 'home/michal/data/MRI/training'
-  val_dir: 'home/michal/data/MRI/validation'
-  test_dir: 'home/michal/data/MRI/testing'
+  train_dir: '/home/michal/data/MRI/training'
+  val_dir: '/home/michal/data/MRI/validation'
+  test_dir: '/home/michal/data/MRI/testing'
 
 # ===================================
 # Preprocessing parameters
