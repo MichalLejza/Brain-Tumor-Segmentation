@@ -1,0 +1,41 @@
+# =========================
+# Data Paths
+# =========================
+data:
+  raw_dir: '/home/michal/data/MRI'
+  train_dir: 'home/michal/data/MRI/training'
+  val_dir: 'home/michal/data/MRI/validation'
+  test_dir: 'home/michal/data/MRI/testing'
+
+# ===================================
+# Preprocessing parameters
+# ===================================
+preprocessing:
+  resize: [ 128, 128, 64 ]       # Resize 3D MRI to (H, W, D)
+  normalize: true              # Scale intensities to [0, 1]
+  crop: [ 0, 0, 0, 128, 128, 64 ]  # Optional crop: start_x, start_y, start_z, end_x, end_y, end_z
+
+# ===================================
+# Augmentation parameters
+# ===================================
+augmentation:
+  use_augmentations: true
+  flip: true
+  rotate: [ 0, 90, 180, 270 ]
+  intensity_shift: 0.1
+  elastic_transform: true
+
+# ===================================
+# DataLoader parameters
+# ===================================
+loader:
+  batch_size: 2
+  num_workers: 4
+  shuffle: true
+
+# ===================================
+# Misc
+# ===================================
+misc:
+  seed: 42
+  save_processed: true
