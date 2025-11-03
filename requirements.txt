@@ -4,7 +4,7 @@ torchvision>=0.19.1
 torchaudio>=2.4.1
 
 # --- Data handling & processing ---
-numpy>=1.25
+numpy>=2.3.3
 pandas
 scikit-learn
 opencv-python
@@ -12,7 +12,7 @@ Pillow
 SimpleITK                # Obsługa danych MRI (NIfTI, DICOM)
 
 # --- Augmentation ---
-albumentations~=1.4.0
+albumentations>=1.4.0
 monai==1.5.1             # Biblioteka medyczna dla Pythona (augmentacja, transforms)
 
 # --- Visualization ---
