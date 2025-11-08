@@ -9,7 +9,7 @@ def get_all_file_types() -> list[str]:
 
     :return:
     """
-    with open(os.path.join('/home/michal/PycharmProjects/PracaInzynierska/semantic_segmentation', 'config', 'data.yaml'), 'r') as f:
+    with open(os.path.join('/home/michal/PycharmProjects/PracaInzynierska/semantic_segmentation', 'config', 'dataset_config.yaml'), 'r') as f:
         config = yaml.safe_load(f)
     data_path: str = config['data']['raw_dir']
 
