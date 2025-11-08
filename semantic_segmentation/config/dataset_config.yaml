@@ -8,7 +8,7 @@ data:
   test_dir: '/home/michal/data/MRI/testing'
 
 # ===================================
-# Preprocessing parameters
+# Transform parameters
 # ===================================
 transform:
   train:

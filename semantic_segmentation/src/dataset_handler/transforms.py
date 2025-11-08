@@ -6,33 +6,28 @@ import torchvision.transforms as t
 
 class Transforms(nn.Module):
     """
-
+    Klasa budująca customowy pipeline transformacji na podstawie pliku 'dataset_config.yaml'
+    Działa analogicznie do torchvision.transforms.Compose, tylko że mamy pełną kontrolę z pliku YAML
     """
 
     def __init__(self, mode: str = 'train'):
         """
+        Inicjalizuje pipeline transformacji
 
-        :param mode:
+        :param mode: tryb transformacji, albo dla trybu treningowego albo validacyjnego
         """
         super().__init__()
         self.mode = mode
+        self.transforms: list = []
 
         try:
-            self.config = self.load_config()
+            self.config = self.load_config(mode)
         except FileNotFoundError:
             print(f"Config file not found: {self.config}")
+        except ValueError:
+            print(f"Config file invalid: {self.config}")
 
-        if 'transform' not in self.config:
-            raise ValueError(f"Config file does not contain a transform: {self.config}")
-        if mode not in self.config['transform']:
-            raise ValueError(f"Config file does not contain required mode: {self.config['transform']}")
-
-        transform_config = self.config['transform'][mode]
-        if not isinstance(transform_config, dict):
-            raise ValueError(f"Transform section for '{mode}' must be a dictionary.")
-
-        self.transforms: list = []
-        for name, params in transform_config.items():
+        for name, params in self.config.items():
             enabled = params.get('enabled', False)
             if not enabled:
                 continue
@@ -45,25 +40,35 @@ class Transforms(nn.Module):
         self.pipeline: t.Compose = t.Compose(self.transforms)
 
     @staticmethod
-    def load_config() -> dict:
+    def load_config(mode: str) -> dict:
         """
-
-        :return:
+        Funkcja służąca do otworzenia pliku 'dataset_config.yaml' i obsłużeniu ewentualnych wyjątków
+        :param mode: tryb transformacji
+        :return: słownik z transformacjami
         """
         config_path = Path(__file__).parent.parent.parent / 'config' / 'dataset_config.yaml'
         if not config_path.exists():
             raise FileNotFoundError(config_path)
         with open(config_path, 'r') as stream:
             config = yaml.safe_load(stream)
-        return config
+        if 'transform' not in config:
+            raise ValueError(f"Config file does not contain a transform: {config}")
+        if mode not in config['transform']:
+            raise ValueError(f"Config file does not contain required mode: {config['transform']}")
+
+        transform_config = config['transform'][mode]
+        if not isinstance(transform_config, dict):
+            raise ValueError(f"Transform section for '{mode}' must be a dictionary.")
+        return transform_config
 
     @staticmethod
     def _parse_transform(name: str, params: dict):
         """
 
-        :param name:
-        :param params:
-        :return:
+
+        :param name: Nazwa transformacji
+        :param params: Słownik z transformacjami z pliku YAML
+        :return: Obiekt transfomracji
         """
 
         name = name.strip()
@@ -118,8 +123,3 @@ class Transforms(nn.Module):
         :return:
         """
         return self.summary()
-
-
-if __name__ == '__main__':
-    transforms = Transforms(mode='train')
-    print(transforms)
