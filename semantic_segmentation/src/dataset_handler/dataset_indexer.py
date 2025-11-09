@@ -1,69 +1,49 @@
-import yaml
-from pathlib import Path
-from typing import Dict, List
-import os
+from typing import Tuple, Optional
+import sys
+
+from semantic_segmentation.src.utils.image_utils import *
 
 
 class DatasetIndexer:
-    """
-
-    """
 
     def __init__(self):
-        """
+        self.dataset_config: Dict = load_dataset_config()
+        self.train_path: Path = Path(self.dataset_config['data']['processed']['train_dir'])
+        self.test_path: Path = Path(self.dataset_config['data']['processed']['test_dir'])
+        self.val_path: Path = Path(self.dataset_config['data']['processed']['val_dir'])
 
-        """
-        self.config: Dict = self.open_config()
-        self.train_dir = self.config["train_dir"]
-        self.val_dir = self.config["val_dir"]
-        self.test_dir = self.config["test_dir"]
-
-        self.index: Dict[str, List] = {'train': self.build_split(dir_path=self.train_dir),
-                                       'val': self.build_split(dir_path=self.val_dir),
-                                       'test': self.build_split(dir_path=self.test_dir)}
-
-    @staticmethod
-    def open_config() -> Dict:
-        """
-
-        :return:
-        """
-        config_path = Path(__file__).parent.parent.parent / 'config' / 'dataset_config.yaml'
-        if not config_path.exists():
-            raise FileNotFoundError(config_path)
-        with open(config_path, 'r') as stream:
-            config = yaml.safe_load(stream)
-        if 'data' not in config:
-            raise ValueError(f"Config file does not contain a data section: {config}")
-        return config['data']
+        self.index = {
+            "training": self._build_split(self.train_path),
+            "validation": self._build_split(self.val_path),
+            "testing": self._build_split(self.test_path),
+        }
 
     @staticmethod
-    def __get_type(path: str) -> str:
-        last_part: str = path.split('-')[-1]
-        file_type: str = last_part.split('.')[0]
-        return file_type
+    def _build_split(split_path: Path) -> List[Tuple[str, Optional[str]]]:
+        if not split_path.exists():
+            raise FileNotFoundError(f"Split path not found: {split_path}")
 
-    def build_split(self, dir_path: str) -> List[Dict[str, str]]:
-        """
+        indexed: List[Tuple[str, Optional[str]]] = []
 
-        :param dir_path:
-        :return:
-        """
-        paths: List[Dict[str, str]] = []
+        for patient_path in sorted(split_path.iterdir()):
+            if not patient_path.is_dir():
+                continue
+            image_files = sorted(patient_path.glob('slice_*.npy'))
+            mask_files = sorted(patient_path.glob('mask_*.npy'))
 
-        for dirs in os.listdir(dir_path):
-            patient_dir = os.path.join(dir_path, dirs)
-            type_dirs: Dict[str, str] = {}
-            for file in os.listdir(patient_dir):
-                mode: str = self.__get_type(path=file)
-                type_dirs[mode] = os.path.join(patient_dir, file)
-            paths.append(type_dirs)
-        return paths
+            mask_map = {m.stem.replace('mask_', ''): m for m in mask_files}
 
-    def get_paths(self, mode: str) -> List[Dict[str, Path]]:
-        if mode not in self.index:
-            raise KeyError(f"{mode} is not a valid mode")
-        return self.index[mode]
+            for image_file in image_files:
+                slice_id = image_file.stem.replace('slice_', '')
+                mask = mask_map.get(slice_id, None)
+                indexed.append((str(image_file), str(mask) if mask else None))
+
+        return indexed
+
+    def get_split(self, split: str) -> List[Tuple[str, Optional[str]]]:
+        if split not in self.index:
+            raise ValueError(f"Invalid split '{split}'. Must be one of: {list(self.index.keys())}")
+        return self.index[split]
 
     def summary(self) -> str:
         lines = ["[DatasetIndexer Summary]"]
@@ -76,5 +56,11 @@ class DatasetIndexer:
 
 
 if __name__ == '__main__':
-    dataset_indexer = DatasetIndexer()
-    print(dataset_indexer)
+    indexer = DatasetIndexer()
+    print(indexer)
+    split = indexer.get_split("training")
+    print(split[2980])
+    mask = np.load(split[2980][1])
+    print(mask.shape)
+    np.set_printoptions(threshold=sys.maxsize)
+    print(mask)
