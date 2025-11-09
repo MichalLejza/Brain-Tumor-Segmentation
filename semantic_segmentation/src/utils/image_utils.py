@@ -1,17 +1,73 @@
 import os
+from pathlib import Path
+from typing import Dict, List
 import SimpleITK as sitk
 import numpy as np
 import yaml
 
 
-def get_all_file_types() -> list[str]:
-    """
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+CONFIG_DIR = PROJECT_ROOT / 'config'
 
-    :return:
+
+def get_file_from_modality(patient_dir: Path, modality: str) -> Path:
+    wanted_path: Path = patient_dir
+    for file in os.listdir(patient_dir):
+        file_modality: str = get_file_modality(file)
+        if file_modality == modality:
+            wanted_path = wanted_path / file
+    return wanted_path
+
+def get_file_modality(filename: str) -> str:
+    last_part = filename.split('-')[-1]
+    modality = last_part.split('.')[0]
+    return modality
+
+
+def load_dataset_config() -> Dict:
     """
-    with open(os.path.join('/home/michal/PycharmProjects/PracaInzynierska/semantic_segmentation', 'config', 'dataset_config.yaml'), 'r') as f:
-        config = yaml.safe_load(f)
-    data_path: str = config['data']['raw_dir']
+    Funkcja wczytuje plik 'dataset_config.yaml' i zwraca jego zawartość jako słownik
+
+    :return: Słownik z zawartością pliku 'dataset_config.yaml'
+    """
+    dataset_config_path: Path = CONFIG_DIR / 'dataset_config.yaml'
+    with open(dataset_config_path, 'r') as f:
+        dataset_config = yaml.safe_load(f)
+    return dataset_config
+
+
+def load_model_config() -> Dict:
+    """
+    Funkcja wczytuje plik 'model_config.yaml' i zwraca jego zawartośc jako słownik
+
+    :return: Słownik z zawartością pliku 'model_config.yaml'
+    """
+    model_config_path: Path = CONFIG_DIR / 'model_config.yaml'
+    with open(model_config_path, 'r') as f:
+        model_config = yaml.safe_load(f)
+    return model_config
+
+
+def load_process_config() -> Dict:
+    """
+    Funkcja wczytuje plik 'process_config.yaml' i zwraca jego zawartośc jako słownik
+
+    :return: Słownik z zawartością pliku 'model_config.yaml'
+    """
+    process_config_path: Path = CONFIG_DIR / 'process_config.yaml'
+    with open(process_config_path, 'r') as f:
+        process_config = yaml.safe_load(f)
+    return process_config
+
+
+def get_all_file_types() -> List[str]:
+    """
+    Funkcja sprawdza modalności wszystkich plików w folderze 'raw'
+
+    :return: Lista ze wszystkimi modalnościami
+    """
+    config = load_dataset_config()
+    data_path: str = config['data']['raw']['raw_dir']
 
     file_types: list[str] = []
 
@@ -26,15 +82,15 @@ def get_all_file_types() -> list[str]:
     return file_types
 
 
-def load_image_to_numpy(dir_path: str) -> dict[str, np.ndarray]:
+def load_image_to_numpy(dir_path: str) -> Dict[str, np.ndarray]:
     """
-    Opens files from a directory that contains several BraTS images
-    :param dir_path: complete path to folder
-    :return: dict: {'t1': ..., 't1ce': ..., 't2': ..., 'flair': ..., 'seg': ...} as numpy arrays
+    Funkcja otwiera wszystkie zdjęcia z podanego folderu (pacjent)
+    :param dir_path: Kompletna ścieżka do folderu
+    :return: dict: {'t1': ..., 't1ce': ..., 't2': ..., 'flair': ..., 'seg': ...} jako tablica numpy
     """
 
-    keys: list['str'] = get_all_file_types()
-    mapping: dict[str, np.ndarray] = {}
+    keys: List['str'] = get_all_file_types()
+    mapping: Dict[str, np.ndarray] = {}
 
     for file in os.listdir(dir_path):
         file_lower = file.lower()

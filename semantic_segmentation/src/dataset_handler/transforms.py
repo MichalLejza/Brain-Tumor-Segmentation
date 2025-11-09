@@ -1,5 +1,10 @@
+import random
+from typing import Dict, List
+
 import yaml
 from pathlib import Path
+import torchvision.transforms.functional as F
+from PIL import Image
 from torch import nn
 import torchvision.transforms as t
 
@@ -14,7 +19,7 @@ class Transforms(nn.Module):
         """
         Inicjalizuje pipeline transformacji
 
-        :param mode: tryb transformacji, albo dla trybu treningowego albo validacyjnego
+        :param mode: tryb transformacji, albo dla trybu treningowego albo walidacyjnego
         """
         super().__init__()
         self.mode = mode
@@ -27,12 +32,7 @@ class Transforms(nn.Module):
         except ValueError:
             print(f"Config file invalid: {self.config}")
 
-        for name, params in self.config.items():
-            enabled = params.get('enabled', False)
-            if not enabled:
-                continue
-            transform = self._parse_transform(name, params)
-            self.transforms.append(transform)
+        self.transforms = self._parse_transform()
 
         if self.transforms.__len__() == 0:
             print(f"[WARNING] No active transforms found for split '{mode}'.")
@@ -62,7 +62,7 @@ class Transforms(nn.Module):
         return transform_config
 
     @staticmethod
-    def _parse_transform(name: str, params: dict):
+    def _parse_transform(params: dict) -> List:
         """
 
 
@@ -71,41 +71,55 @@ class Transforms(nn.Module):
         :return: Obiekt transfomracji
         """
 
-        name = name.strip()
-        if name == "ToTensor":
-            return t.ToTensor()
-        elif name == 'Normalize':
-            return t.Normalize(
-                mean=params.get("mean", [0.0]),
-                std=params.get("std", [1.0])
-            )
-        elif name == "Resize":
-            return t.Resize(size=params.get("size", [256, 256]))
-        elif name == "RandomCrop":
-            return t.RandomCrop(size=params.get("size", [128, 128]))
-        elif name == "CenterCrop":
-            return t.CenterCrop(size=params.get("size", [128, 128]))
-        elif name == "RandomHorizontalFlip":
-            return t.RandomHorizontalFlip(p=params.get("p", 0.5))
-        elif name == "RandomVerticalFlip":
-            return t.RandomVerticalFlip(p=params.get("p", 0.5))
-        elif name == "ColorJitter":
-            return t.ColorJitter(
-                brightness=params.get("brightness", 0.0),
-                contrast=params.get("contrast", 0.0),
-                saturation=params.get("saturation", 0.0),
-                hue=params.get("hue", 0.0)
-            )
-        else:
-            raise ValueError(f"Unknown transform: {name}")
+        for name, params in params.items():
+            if not params.get('enabled', False):
+                continue
+            self
 
-    def __call__(self, sample):
+    def __call__(self, sample: Dict[str, Image.Image]) -> Dict:
         """
 
         :param sample:
         :return:
         """
-        return self.pipeline(sample)
+        image, mask = sample['image'], sample['mask']
+
+        for name, params in self.config.items():
+            apply_to_mask = params.get('apply_to_mask', True)
+
+            if name == "RandomHorizontalFlip":
+                if random.random() < params.get("p", 0.5):
+                    image = F.hflip(image)
+                    if apply_to_mask:
+                        mask = F.hflip(mask)
+
+            elif name == "RandomVerticalFlip":
+                if random.random() < params.get("p", 0.5):
+                    image = F.vflip(image)
+                    if apply_to_mask:
+                        mask = F.vflip(mask)
+
+            elif name == "RandomRotation":
+                angle = random.uniform(-params.get("degrees", 30), params.get("degrees", 30))
+                image = F.rotate(image, angle)
+                if apply_to_mask:
+                    mask = F.rotate(mask, angle)
+
+            elif name == "ColorJitter":
+                jitter = t.ColorJitter(
+                    brightness=params.get("brightness", 0),
+                    contrast=params.get("contrast", 0),
+                    saturation=params.get("saturation", 0),
+                    hue=params.get("hue", 0)
+                )
+                image = jitter(image)
+
+            elif name == "Normalize":
+                image = F.normalize(
+                    image,
+                    mean=params.get("mean", [0.5]),
+                    std=params.get("std", [0.5])
+                )
 
     def summary(self) -> str:
         """

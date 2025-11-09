@@ -2,10 +2,17 @@
 # Data Paths
 # =========================
 data:
-  raw_dir: '/home/michal/data/MRI'
-  train_dir: '/home/michal/data/MRI/training'
-  val_dir: '/home/michal/data/MRI/validation'
-  test_dir: '/home/michal/data/MRI/testing'
+  raw:
+    raw_dir: '/home/michal/data/MRI/raw'
+    train_dir: '/home/michal/data/MRI/raw/training'
+    val_dir: '/home/michal/data/MRI/raw/validation'
+    test_dir: '/home/michal/data/MRI/raw/testing'
+
+  processed:
+    processed_dir: '/home/michal/data/MRI/processed'
+    train_dir: '/home/michal/data/MRI/processed/training'
+    val_dir: '/home/michal/data/MRI/processed/validation'
+    test_dir: '/home/michal/data/MRI/processed/testing'
 
 # ===================================
 # Transform parameters
