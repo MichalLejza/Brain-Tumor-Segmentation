@@ -1,11 +1,13 @@
 import os
+from pathlib import Path
+from typing import List, Any
+
+import SimpleITK as sitk
 import numpy as np
 from numpy import ndarray, dtype
 from tqdm import tqdm
-from pathlib import Path
-import SimpleITK as sitk
-from image_utils import load_dataset_config, get_file_modality, get_all_file_types, get_file_from_modality
-from typing import List, Dict, Tuple, Any
+
+from .image_utils import get_all_file_types, get_file_from_modality
 
 
 def load_modalities(patient_path: Path) -> tuple[ndarray[Any, dtype[Any]], ndarray[Any, dtype[Any]]] | tuple[
@@ -13,7 +15,6 @@ def load_modalities(patient_path: Path) -> tuple[ndarray[Any, dtype[Any]], ndarr
     modalities: List[str] = get_all_file_types()
     if 'seg' in modalities:
         modalities.remove('seg')
-    seg_mask_modality = 'seg'
 
     images_list = []
     shape_ref = None
@@ -83,72 +84,5 @@ def prepare_dataset(raw_dir: str, processed_dir: str):
     raw_root = Path(raw_dir)
     processed_root = Path(processed_dir)
     os.makedirs(processed_root, exist_ok=True)
-
-
-    process_split('training', raw_root, processed_root)
-
-
-from pathlib import Path
-import numpy as np
-from collections import Counter
-
-
-def generate_shape_report(dataset_path: str):
-    """
-    Generuje raport kształtów plików .npy dla każdego splitu osobno.
-
-    Args:
-        dataset_path (str): ścieżka do processed/ (zawiera training, validation, testing)
-    """
-    dataset_path = Path(dataset_path)
-    splits = ["training", "validation", "testing"]
-
-    for split in splits:
-        split_path = dataset_path / split
-        if not split_path.exists():
-            print(f"Split {split} nie istnieje, pomijam.")
-            continue
-
-        image_shapes_counter = Counter()
-        mask_shapes_counter = Counter()
-        total_patients = 0
-
-        for patient_path in tqdm(split_path.iterdir(), desc=f"Processing {split}"):
-            if not patient_path.is_dir():
-                continue
-            total_patients += 1
-
-            image_files = sorted(patient_path.glob("slice_*.npy"))
-            mask_files = sorted(patient_path.glob("mask_*.npy"))
-
-            # Wczytanie i zliczenie wymiarów obrazów
-            for img_file in image_files:
-                img = np.load(img_file)
-                image_shapes_counter[img.shape] += 1
-
-            # Wczytanie i zliczenie wymiarów masek (jeśli istnieją)
-            for mask_file in mask_files:
-                mask = np.load(mask_file)
-                mask_shapes_counter[mask.shape] += 1
-
-        print(f"\n=== Raport dla splitu: {split} ===")
-        print(f"Liczba pacjentów: {total_patients}")
-        print("\nObrazy:")
-        for shape, count in image_shapes_counter.items():
-            print(f"  Kształt {shape}: {count} plików")
-
-        if mask_shapes_counter:
-            print("\nMaski:")
-            for shape, count in mask_shapes_counter.items():
-                print(f"  Kształt {shape}: {count} plików")
-        else:
-            print("\nMaski: brak w tym splitcie")
-
-
-if __name__ == '__main__':
-    dataset_config = load_dataset_config()
-    raw_dir: str = dataset_config['data']['raw']['raw_dir']
-    processed_dir: str = dataset_config['data']['processed']['processed_dir']
-
-    generate_shape_report(processed_dir)
-    # prepare_dataset(raw_dir, processed_dir)
+    for split in os.listdir(raw_root):
+        process_split(split, raw_root, processed_root)

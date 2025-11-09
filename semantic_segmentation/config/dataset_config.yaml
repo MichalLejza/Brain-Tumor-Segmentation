@@ -13,6 +13,9 @@ data:
     train_dir: '/home/michal/data/MRI/processed/training'
     val_dir: '/home/michal/data/MRI/processed/validation'
     test_dir: '/home/michal/data/MRI/processed/testing'
+  sample:
+    raw_dir: '/home/michal/PycharmProjects/PracaInzynierska/semantic_segmentation/data/raw'
+    processed_dir: '/home/michal/PycharmProjects/PracaInzynierska/semantic_segmentation/data/processed'
 
 # ===================================
 # Transform parameters
