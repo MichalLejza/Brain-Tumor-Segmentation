@@ -1,5 +1,4 @@
 from typing import Tuple, Optional
-import sys
 
 from semantic_segmentation.src.utils.image_utils import *
 
@@ -13,9 +12,9 @@ class DatasetIndexer:
         self.val_path: Path = Path(self.dataset_config['data']['processed']['val_dir'])
 
         self.index = {
-            "training": self._build_split(self.train_path),
-            "validation": self._build_split(self.val_path),
-            "testing": self._build_split(self.test_path),
+            "train": self._build_split(self.train_path),
+            "val": self._build_split(self.val_path),
+            "test": self._build_split(self.test_path),
         }
 
     @staticmethod
@@ -53,14 +52,3 @@ class DatasetIndexer:
 
     def __repr__(self) -> str:
         return self.summary()
-
-
-if __name__ == '__main__':
-    indexer = DatasetIndexer()
-    print(indexer)
-    split = indexer.get_split("training")
-    print(split[2980])
-    mask = np.load(split[2980][1])
-    print(mask.shape)
-    np.set_printoptions(threshold=sys.maxsize)
-    print(mask)

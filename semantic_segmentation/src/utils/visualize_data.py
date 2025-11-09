@@ -4,6 +4,7 @@ from collections import Counter
 from .image_utils import load_dataset_config
 import matplotlib.pyplot as plt
 import os
+from semantic_segmentation.src.dataset_handler.transforms import Transforms
 
 
 def generate_files_report() -> None:
@@ -129,3 +130,35 @@ def visualize_sample_with_mask(patient_path: Path, slice_number: int = 80) -> No
 
     plt.tight_layout()
     plt.show()
+
+
+def visualize_sample_with_mask_with_transform(patient_path: Path, slice_number: int = 80) -> None:
+    slice_path: Path = patient_path / f'slice_{slice_number:03d}.npy'
+    mask_path: Path = patient_path / f'mask_{slice_number:03d}.npy'
+    if not slice_path.exists() or (not mask_path.exists()):
+        raise ValueError(f'Slice "{slice_path}" does not exists')
+    data = np.load(slice_path)
+    mask = np.load(mask_path)
+    transform = Transforms()
+
+
+    image, mask_changed = transform(data, mask)
+
+    fig, axes = plt.subplots(4, 4, figsize=(20, 20))
+    for i in range(4):
+        axes[i, 0].imshow(data[i], cmap='gray')
+        axes[i, 0].set_title(f'Modality {i + 1}')
+        axes[i, 0].axis('off')
+        axes[i, 1].imshow(mask[0], cmap='gray')
+        axes[i, 1].set_title(f'Mask')
+        axes[i, 1].axis('off')
+        axes[i, 2].imshow(image[i].numpy(), cmap='gray')
+        axes[i, 2].set_title(f'Modality {i + 1}')
+        axes[i, 2].axis('off')
+        axes[i, 3].imshow(mask_changed[0].numpy(), cmap='gray')
+        axes[i, 3].set_title(f'Mask')
+        axes[i, 3].axis('off')
+
+    plt.tight_layout()
+    plt.show()
+

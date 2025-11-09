@@ -1,6 +1,6 @@
-# =========================
+# ===========
 # Data Paths
-# =========================
+# ===========
 data:
   raw:
     raw_dir: '/home/michal/data/MRI/raw'
@@ -17,45 +17,38 @@ data:
     raw_dir: '/home/michal/PycharmProjects/PracaInzynierska/semantic_segmentation/data/raw'
     processed_dir: '/home/michal/PycharmProjects/PracaInzynierska/semantic_segmentation/data/processed'
 
-# ===================================
+# =====================
 # Transform parameters
-# ===================================
+# =====================
 transform:
   train:
-    ToTensor:
-      enabled: true
-    Normalize:
-      enabled: true
-      mean: [0.5]
-      std: [0.5]
-    RandomHorizontalFlip:
-      enabled: true
+    - name: ToTensor
+    - name: RandomHorizontalFlip
       p: 0.5
-    RandomVerticalFlip:
-      enabled: false
-      p: 0.5
-    RandomCrop:
-      enabled: true
-      size: [128, 128]
-  val:
-    ToTensor:
-      enabled: true
-    Normalize:
-      enabled: true
-      mean: [0.5]
-      std: [0.5]
+    - name: RandomRotation
+      degrees: 15
+    - name: Normalize
+      mean: [ 0.5 ]
+      std: [ 0.5 ]
 
-# ===================================
+  val:
+    - name: ToTensor
+    - name: Normalize
+      mean: [ 0.5 ]
+      std: [ 0.5 ]
+
+  test:
+    - name: ToTensor
+    - name: Normalize
+      mean: [ 0.5 ]
+      std: [ 0.5 ]
+
+# ======================
 # DataLoader parameters
-# ===================================
+# ======================
 loader:
-  batch_size: 2
+  batch_size: 32
   num_workers: 4
   shuffle: true
+  device: cuda
 
-# ===================================
-# Misc
-# ===================================
-misc:
-  seed: 42
-  save_processed: true

@@ -1,40 +1,39 @@
-import torch
-from torch.utils.data import Dataset
-import SimpleITK as sitk
-import numpy as np
-from pathlib import Path
-from typing import Callable, Tuple, Optional, List, Dict
-from PIL import Image
-from semantic_segmentation.src.utils.image_utils import get_all_file_types
+import os
+from typing import Tuple, Optional, List
 
-from semantic_segmentation.src.dataset_handler.dataset_indexer import DatasetIndexer
+import numpy as np
+from torch.utils.data import Dataset
+
 from semantic_segmentation.src.dataset_handler.transforms import Transforms
 
 
 class MedicalDataset(Dataset):
-    """
-
-    """
-
-    def __init__(self, indexer: List[Dict[str, str]], transform: Transforms, type: str) -> None:
-        self.indexer = indexer
+    def __init__(self, samples: List[Tuple[str, Optional[str]]], transform: Transforms = None, device: str = 'cpu'):
+        self.samples = samples
         self.transform = transform
-        self.type = type
-        self.types: List[str] = get_all_file_types()
+        self.device = device
 
-    def __len__(self) -> int:
-        return len(self.indexer)
+    def __len__(self):
+        return len(self.samples)
 
-    def _load_image(self, path: str) -> Image.Image:
-        pass
+    def __getitem__(self, idx: int):
+        image_path, mask_path = self.samples[idx]
+        image = np.load(image_path)
+        mask = None
+        assert image.ndim == 3 and image.shape[0] == 4, f'Invalid image shape: {image.shape}'
 
-    def _load_mask(self, path: str) -> Image.Image:
-        pass
+        if mask_path is not None and os.path.exists(mask_path):
+            mask = np.load(mask_path)
+            if mask.ndim == 3 and mask.shape[0] == 1:
+                mask = mask.squeeze(0)
+            else:
+                mask = None
 
-    def __getitem__(self, idx: int) -> Tuple:
-        img_path = self.indexer[idx][self.type]
-        seg_path = self.indexer[idx]['seg']
+        if self.transform:
+            image, mask = self.transform(image, mask)
 
-        image = self._load_image(img_path)
-        mask = self._load_mask(seg_path)
-
+        image = image.to(self.device)
+        if mask is not None:
+            mask = mask.to(self.device)
+            return image, mask
+        return image,
