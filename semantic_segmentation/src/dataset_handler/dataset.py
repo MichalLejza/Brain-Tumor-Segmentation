@@ -8,10 +8,9 @@ from semantic_segmentation.src.dataset_handler.transforms import Transforms
 
 
 class MedicalDataset(Dataset):
-    def __init__(self, samples: List[Tuple[str, Optional[str]]], transform: Transforms = None, device: str = 'cpu'):
+    def __init__(self, samples: List[Tuple[str, Optional[str]]], transform: Transforms = None):
         self.samples = samples
         self.transform = transform
-        self.device = device
 
     def __len__(self):
         return len(self.samples)
@@ -24,16 +23,10 @@ class MedicalDataset(Dataset):
 
         if mask_path is not None and os.path.exists(mask_path):
             mask = np.load(mask_path)
-            if mask.ndim == 3 and mask.shape[0] == 1:
-                mask = mask.squeeze(0)
-            else:
-                mask = None
 
         if self.transform:
             image, mask = self.transform(image, mask)
 
-        image = image.to(self.device)
         if mask is not None:
-            mask = mask.to(self.device)
             return image, mask
         return image,

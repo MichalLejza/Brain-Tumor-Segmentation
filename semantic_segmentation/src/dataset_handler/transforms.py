@@ -5,6 +5,15 @@ from torchvision.transforms.v2 import functional as f, InterpolationMode
 from semantic_segmentation.src.utils.image_utils import *
 
 
+class Resize:
+    def __init__(self, height, width):
+        self.size = [height, width]
+
+    def __call__(self, img, mask):
+        img = f.resize(img, self.size, interpolation=InterpolationMode.BILINEAR)
+        mask = f.resize(mask, self.size, interpolation=InterpolationMode.NEAREST)
+        return img, mask
+
 class RandomHorizontalFlip:
     def __init__(self, p=0.5):
         self.p = p
@@ -14,7 +23,6 @@ class RandomHorizontalFlip:
             img = f.hflip(img)
             mask = f.hflip(mask)
         return img, mask
-
 
 class RandomRotation:
     def __init__(self, degrees=0):
@@ -35,7 +43,6 @@ class ToTensor:
 
         return img, mask
 
-
 class Normalize:
     def __init__(self, mean, std):
         self.mean = mean
@@ -51,9 +58,12 @@ class Transforms:
         dataset_config = load_dataset_config()
         transform_list = dataset_config.get('transform').get(split)
         self.transforms = []
+        self.split = split
 
         for transform in transform_list:
             name = transform['name']
+            if name == 'Resize':
+                self.transforms.append(Resize(height=transform['height'], width=transform['width']))
             if name == 'ToTensor':
                 self.transforms.append(ToTensor())
             elif name == 'RandomHorizontalFlip':
