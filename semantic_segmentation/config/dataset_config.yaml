@@ -57,19 +57,19 @@ transform:
 # ======================
 loader:
   train:
-    batch_size: 16
+    batch_size: 32
     shuffle: true
-    num_workers: 3
+    num_workers: 10
     pin_memory: true
     persistent_workers: true
-    prefetch_factor: 4
+    prefetch_factor: 6
     drop_last: true
     device: cuda
 
   val:
     batch_size: 16
     shuffle: false
-    num_workers: 3
+    num_workers: 10
     pin_memory: true
     persistent_workers: true
     prefetch_factor: 2

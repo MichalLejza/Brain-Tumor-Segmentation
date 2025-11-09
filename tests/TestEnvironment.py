@@ -30,7 +30,7 @@ REQUIRED_PACKAGES = {
     "tqdm": None,
 
     # --- Trackowanie eksperymentów ---
-    "mlflow": "3.5.0rc0",
+    "mlflow_service": "3.5.0rc0",
 
     # --- Config & utils ---
     "yaml": None,
