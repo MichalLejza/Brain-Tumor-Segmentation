@@ -1,0 +1,35 @@
+import torch
+import torch.nn as nn
+from .blocks import DownBlock
+
+
+class Encoder(nn.Module):
+    def __init__(self,
+                 in_channels: int,
+                 out_channels: list[int],
+                 activation: str = 'relu',
+                 normalization: str = 'batch',
+                 dropout: float = 0.0,):
+        super().__init__()
+
+        layers = []
+        prev_channels = in_channels
+        for out_channel in out_channels:
+            layers.append(
+                DownBlock(
+                    in_channels=prev_channels,
+                    out_channels=out_channel,
+                    activation=activation,
+                    normalization=normalization,
+                    dropout=dropout
+                )
+            )
+            prev_channels = out_channel
+        self.blocks = nn.ModuleList(*layers)
+
+    def forward(self, x: torch.Tensor) -> tuple[list, torch.Tensor]:
+        skips = []
+        for block in self.blocks:
+            x_skip, x = block(x)
+            skips.append(x_skip)
+        return skips, x
