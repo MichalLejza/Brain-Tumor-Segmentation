@@ -4,7 +4,7 @@ from collections import Counter
 from .image_utils import load_dataset_config
 import matplotlib.pyplot as plt
 import os
-from semantic_segmentation.src.dataset_handler.transforms import Transforms
+from src.dataset_handler.transforms import Transforms
 
 
 def generate_files_report() -> None:

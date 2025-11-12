@@ -4,7 +4,7 @@ from typing import Tuple, Optional, List
 import numpy as np
 from torch.utils.data import Dataset
 
-from semantic_segmentation.src.dataset_handler.transforms import Transforms
+from src.dataset_handler.transforms import Transforms
 
 
 class MedicalDataset(Dataset):

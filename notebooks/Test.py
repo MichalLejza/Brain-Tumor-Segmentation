@@ -1,7 +1,6 @@
 from tqdm import tqdm
 
-from semantic_segmentation.src.dataset_handler.datahandler import DataHandler
-import torch
+from src.dataset_handler.datahandler import DataHandler
 import torch.nn as nn
 import torch.nn.functional as F
 

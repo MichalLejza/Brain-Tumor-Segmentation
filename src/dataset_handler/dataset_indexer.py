@@ -1,7 +1,5 @@
 from typing import Tuple, Optional
 
-from semantic_segmentation.src.utils.image_utils import *
-
 
 class DatasetIndexer:
 

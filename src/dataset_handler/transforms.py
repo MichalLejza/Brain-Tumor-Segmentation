@@ -2,7 +2,6 @@ import random
 
 import torch
 from torchvision.transforms.v2 import functional as f, InterpolationMode
-from semantic_segmentation.src.utils.image_utils import *
 
 
 class Resize:

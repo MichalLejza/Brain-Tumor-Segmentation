@@ -1,6 +1,5 @@
 from torch.utils.data import DataLoader
 
-from semantic_segmentation.src.utils.image_utils import *
 from .dataset import MedicalDataset
 from .dataset_indexer import DatasetIndexer
 from .transforms import Transforms
