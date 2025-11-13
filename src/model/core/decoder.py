@@ -1,6 +1,6 @@
 import torch
 import torch.nn as nn
-from blocks import UpBlock
+from .blocks import UpBlock
 
 
 class Decoder(nn.Module):

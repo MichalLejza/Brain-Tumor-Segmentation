@@ -1,6 +1,6 @@
 import torch
 import torch.nn as nn
-from blocks import DownBlock
+from .blocks import DownBlock
 
 
 class Encoder(nn.Module):
