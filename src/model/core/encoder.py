@@ -1,6 +1,6 @@
 import torch
 import torch.nn as nn
-from .blocks import DownBlock
+from blocks import DownBlock
 
 
 class Encoder(nn.Module):
@@ -25,7 +25,7 @@ class Encoder(nn.Module):
                 )
             )
             prev_channels = out_channel
-        self.blocks = nn.ModuleList(*layers)
+        self.blocks = nn.ModuleList(layers)
 
     def forward(self, x: torch.Tensor) -> tuple[list, torch.Tensor]:
         skips = []
@@ -33,3 +33,10 @@ class Encoder(nn.Module):
             x_skip, x = block(x)
             skips.append(x_skip)
         return skips, x
+
+    def __repr__(self):
+        info = f'{self.__class__.__name__}(\n'
+        for i, block in enumerate(self.blocks):
+            info += f'{i + 1}: '
+            info += f'{block}\n'
+        return info

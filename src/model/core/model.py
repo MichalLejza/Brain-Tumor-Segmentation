@@ -1,9 +1,9 @@
 import torch
 import torch.nn as nn
 
-from .blocks import MiddleBlock
-from .encoder import Encoder
-from .decoder import Decoder
+from blocks import MiddleBlock
+from encoder import Encoder
+from decoder import Decoder
 
 
 class UNet(nn.Module):
@@ -124,3 +124,23 @@ class UNet(nn.Module):
         if name == 'identity':
             return nn.Identity()
         raise ValueError(f'Unknown activation {name}')
+
+    def model_info(self, detailed: bool = False) -> str:
+        total_params = sum(p.numel() for p in self.parameters())
+        trainable_params = sum(p.numel() for p in self.parameters() if p.requires_grad)
+
+        total_memory_mb = (total_params * 4) / 1024**2
+        info = [
+            f"Model: {self.__class__.__name__}",
+            f"Total parameters: {total_params:,}",
+            f"Trainable parameters: {trainable_params:,}",
+            f"Estimated model size: {total_memory_mb:.2f} MB (float32)"
+        ]
+        # Opcjonalnie: szczegóły dla każdej warstwy
+        if detailed:
+            info.append("\nLayer details:")
+            for name, param in self.named_parameters():
+                info.append(
+                    f"  {name:40s} {param.numel():12,} params  ({'trainable' if param.requires_grad else 'frozen'})")
+
+        return "\n".join(info)

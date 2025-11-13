@@ -1,6 +1,6 @@
 import torch
 import torch.nn as nn
-from .blocks import UpBlock
+from blocks import UpBlock
 
 
 class Decoder(nn.Module):
@@ -14,6 +14,7 @@ class Decoder(nn.Module):
         self.use_skip_connections = use_skip_connections
 
         layers: list[nn.Module] = []
+        print()
         for i in range(len(channels) - 1):
             layers.append(
                 UpBlock(
@@ -26,9 +27,16 @@ class Decoder(nn.Module):
             )
         self.blocks = nn.ModuleList(layers)
 
-    def forward(self, x: torch.Tensor, skips: torch.Tensor) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, skips: list[torch.Tensor]) -> torch.Tensor:
         skips = skips[::-1]
         for i, block in enumerate(self.blocks):
             skip = skips[i] if (self.use_skip_connections and i < len(skips)) else None
             x = block(x, skip)
         return x
+
+    def __repr__(self):
+        info = f'{self.__class__.__name__}(\n'
+        for i, block in enumerate(self.blocks):
+            info += f'{i + 1}: '
+            info += f'{block}\n'
+        return info
