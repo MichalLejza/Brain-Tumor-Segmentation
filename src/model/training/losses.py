@@ -62,38 +62,3 @@ class DiceBCELoss(nn.Module):
 
         total_loss = self.alpha * bce_loss + self.beta * dice_loss
         return total_loss
-
-
-if __name__ == '__main__':
-    loss_fn = DiceLoss()
-
-    print("===== TEST BINARY =====")
-    true = torch.randint(0, 2, (1, 4, 4)).float()
-    pred = torch.randn(1, 1, 4, 4)
-    print("Binary loss:", loss_fn(pred, true).item())
-
-    print("\n===== TEST MULTICLASS =====")
-    true = torch.randint(0, 3, (1, 4, 4))
-    pred = torch.randn(1, 3, 4, 4)
-    print("Multiclass loss:", loss_fn(pred, true).item())
-
-    y_true = torch.randint(0, 2, (1, 1, 4, 4)).float()
-    y_pred = y_true.clone()
-    loss_fn = DiceLoss()
-    loss = loss_fn(y_pred, y_true)
-    print("Przykład 1 — idealne dopasowanie:")
-    print("y_true =\n", y_true)
-    print("loss =", loss.item())
-    print()
-
-    y_pred = torch.randn(1, 1, 4, 4)
-    loss = loss_fn(y_pred, y_true)
-    print("Przykład 2 — losowe predykcje:")
-    print("loss =", loss.item())
-    print()
-
-    y_true = torch.randint(0, 3, (1, 4, 4))
-    y_pred = torch.randn(1, 3, 4, 4)
-    loss = loss_fn(y_pred, y_true)
-    print("Przykład 3 — multiclass:")
-    print("loss =", loss.item())

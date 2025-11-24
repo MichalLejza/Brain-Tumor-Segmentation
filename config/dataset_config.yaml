@@ -13,6 +13,7 @@ data:
     train_dir: '/home/michal/data/MRI/processed/training'
     val_dir: '/home/michal/data/MRI/processed/validation'
     test_dir: '/home/michal/data/MRI/processed/testing'
+
   sample:
     raw_dir: '/home/michal/PycharmProjects/PracaInzynierska/semantic_segmentation/data/raw'
     processed_dir: '/home/michal/PycharmProjects/PracaInzynierska/semantic_segmentation/data/processed'
@@ -64,7 +65,6 @@ loader:
     persistent_workers: true
     prefetch_factor: 6
     drop_last: true
-    device: cuda
 
   val:
     batch_size: 16
@@ -74,7 +74,6 @@ loader:
     persistent_workers: true
     prefetch_factor: 2
     drop_last: false
-    device: cuda
 
   test:
     batch_size: 1
@@ -84,5 +83,3 @@ loader:
     persistent_workers: false
     prefetch_factor: 2
     drop_last: false
-    device: cuda
-
