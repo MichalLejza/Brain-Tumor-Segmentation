@@ -5,6 +5,19 @@ The goal is to build a modular, reproducible machine learning pipeline — from 
 
 ---
 
+## To do
+- Mlflow może poszerzyć
+- Skomentować wszystkie pliki
+- Napisać testy wszystkiego
+- Rozpisać gitignore na nowo
+- Napisać pipeline
+- Odpowiednio rozpisać configi
+- Podpiąć MLFLow do treningu
+- Przetestować pipeline na samplu
+- Puścić treningi
+- Streamlit aplikacja - podpiąć (opcjonalnie)
+---
+
 ## Project Overview
 
 - **Model**: U-Net (Convolutional Encoder–Decoder)

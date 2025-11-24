@@ -53,6 +53,7 @@ def generate_slices_report() -> None:
             print(f' {count} patients with {image_count} images and {mask_count} masks')
         print()
 
+
 def generate_shape_report() -> None:
     dataset_config = load_dataset_config()
     processed_dir: Path = Path(dataset_config['data']['processed']['processed_dir'])

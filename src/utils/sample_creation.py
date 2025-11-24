@@ -28,6 +28,7 @@ def create_samples():
 
     print(f"Copied {len(dirs_to_copy)} directories to {sample_raw}")
 
+
 def process_samples():
     dataset_config = load_dataset_config()
     sample_raw: Path = Path(dataset_config['data']['sample']['raw_dir'])

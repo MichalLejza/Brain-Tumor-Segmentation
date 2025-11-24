@@ -1,6 +1,5 @@
 import os
 from pathlib import Path
-from typing import Dict, List
 import SimpleITK as sitk
 import numpy as np
 import yaml
@@ -11,6 +10,12 @@ CONFIG_DIR = PROJECT_ROOT / 'config'
 
 
 def get_file_from_modality(patient_dir: Path, modality: str) -> Path:
+    """
+
+    :param patient_dir:
+    :param modality:
+    :return:
+    """
     wanted_path: Path = patient_dir
     for file in os.listdir(patient_dir):
         file_modality: str = get_file_modality(file)
@@ -20,12 +25,17 @@ def get_file_from_modality(patient_dir: Path, modality: str) -> Path:
 
 
 def get_file_modality(filename: str) -> str:
-    last_part = filename.split('-')[-1]
-    modality = last_part.split('.')[0]
+    """
+
+    :param filename:
+    :return:
+    """
+    last_part: str = filename.split('-')[-1]
+    modality: str = last_part.split('.')[0]
     return modality
 
 
-def load_dataset_config() -> Dict:
+def load_dataset_config() -> dict:
     """
     Funkcja wczytuje plik 'dataset_config.yaml' i zwraca jego zawartość jako słownik
 
@@ -37,7 +47,7 @@ def load_dataset_config() -> Dict:
     return dataset_config
 
 
-def load_model_config() -> Dict:
+def load_model_config() -> dict:
     """
     Funkcja wczytuje plik 'model_config.yaml' i zwraca jego zawartośc jako słownik
 
@@ -49,7 +59,7 @@ def load_model_config() -> Dict:
     return model_config
 
 
-def load_process_config() -> Dict:
+def load_process_config() -> dict:
     """
     Funkcja wczytuje plik 'process_config.yaml' i zwraca jego zawartośc jako słownik
 
@@ -61,7 +71,7 @@ def load_process_config() -> Dict:
     return process_config
 
 
-def get_all_file_types() -> List[str]:
+def get_all_file_types() -> list[str]:
     """
     Funkcja sprawdza modalności wszystkich plików w folderze 'raw'
 
@@ -83,15 +93,15 @@ def get_all_file_types() -> List[str]:
     return file_types
 
 
-def load_image_to_numpy(dir_path: str) -> Dict[str, np.ndarray]:
+def load_image_to_numpy(dir_path: str) -> dict[str, np.ndarray]:
     """
     Funkcja otwiera wszystkie zdjęcia z podanego folderu (pacjent)
     :param dir_path: Kompletna ścieżka do folderu
     :return: dict: {'t1': ..., 't1ce': ..., 't2': ..., 'flair': ..., 'seg': ...} jako tablica numpy
     """
 
-    keys: List['str'] = get_all_file_types()
-    mapping: Dict[str, np.ndarray] = {}
+    keys: list['str'] = get_all_file_types()
+    mapping: dict[str, np.ndarray] = {}
 
     for file in os.listdir(dir_path):
         file_lower = file.lower()
