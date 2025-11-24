@@ -18,6 +18,7 @@ def get_file_from_modality(patient_dir: Path, modality: str) -> Path:
             wanted_path = wanted_path / file
     return wanted_path
 
+
 def get_file_modality(filename: str) -> str:
     last_part = filename.split('-')[-1]
     modality = last_part.split('.')[0]

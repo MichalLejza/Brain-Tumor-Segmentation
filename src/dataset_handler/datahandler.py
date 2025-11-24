@@ -4,7 +4,9 @@ from .dataset import MedicalDataset
 from .dataset_indexer import DatasetIndexer
 from .transforms import Transforms
 import torch.multiprocessing as mp
+from src.utils.image_utils import load_dataset_config
 mp.set_start_method('spawn', force=True)
+
 
 class DataHandler:
     def __init__(self):

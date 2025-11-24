@@ -1,10 +1,12 @@
 from typing import Tuple, Optional
+from pathlib import Path
+from src.utils.image_utils import load_dataset_config
 
 
 class DatasetIndexer:
 
     def __init__(self):
-        self.dataset_config: Dict = load_dataset_config()
+        self.dataset_config: dict = load_dataset_config()
         self.train_path: Path = Path(self.dataset_config['data']['processed']['train_dir'])
         self.test_path: Path = Path(self.dataset_config['data']['processed']['test_dir'])
         self.val_path: Path = Path(self.dataset_config['data']['processed']['val_dir'])
@@ -16,11 +18,11 @@ class DatasetIndexer:
         }
 
     @staticmethod
-    def _build_split(split_path: Path) -> List[Tuple[str, Optional[str]]]:
+    def _build_split(split_path: Path) -> list[Tuple[str, Optional[str]]]:
         if not split_path.exists():
             raise FileNotFoundError(f"Split path not found: {split_path}")
 
-        indexed: List[Tuple[str, Optional[str]]] = []
+        indexed: list[Tuple[str, Optional[str]]] = []
 
         for patient_path in sorted(split_path.iterdir()):
             if not patient_path.is_dir():
@@ -37,7 +39,7 @@ class DatasetIndexer:
 
         return indexed
 
-    def get_split(self, split: str) -> List[Tuple[str, Optional[str]]]:
+    def get_split(self, split: str) -> list[Tuple[str, Optional[str]]]:
         if split not in self.index:
             raise ValueError(f"Invalid split '{split}'. Must be one of: {list(self.index.keys())}")
         return self.index[split]

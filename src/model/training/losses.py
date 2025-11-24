@@ -73,13 +73,12 @@ if __name__ == '__main__':
     print("Binary loss:", loss_fn(pred, true).item())
 
     print("\n===== TEST MULTICLASS =====")
-    true = torch.randint(0, 3, (1, 4, 4))       # labels (B,H,W)
-    pred = torch.randn(1, 3, 4, 4)              # logits (B,C,H,W)
+    true = torch.randint(0, 3, (1, 4, 4))
+    pred = torch.randn(1, 3, 4, 4)
     print("Multiclass loss:", loss_fn(pred, true).item())
-    # Przykład 1: idealne dopasowanie (loss powinien być ≈ 0)
 
     y_true = torch.randint(0, 2, (1, 1, 4, 4)).float()
-    y_pred = y_true.clone()  # idealna predykcja
+    y_pred = y_true.clone()
     loss_fn = DiceLoss()
     loss = loss_fn(y_pred, y_true)
     print("Przykład 1 — idealne dopasowanie:")
@@ -87,16 +86,14 @@ if __name__ == '__main__':
     print("loss =", loss.item())
     print()
 
-    # Przykład 2: całkowicie losowa predykcja
-    y_pred = torch.randn(1, 1, 4, 4)  # surowe logity
+    y_pred = torch.randn(1, 1, 4, 4)
     loss = loss_fn(y_pred, y_true)
     print("Przykład 2 — losowe predykcje:")
     print("loss =", loss.item())
     print()
 
-    # Przykład 3: multiclass segmentation (np. 3 klasy)
-    y_true = torch.randint(0, 3, (1, 4, 4))  # B,H,W
-    y_pred = torch.randn(1, 3, 4, 4)         # B,C,H,W
+    y_true = torch.randint(0, 3, (1, 4, 4))
+    y_pred = torch.randn(1, 3, 4, 4)
     loss = loss_fn(y_pred, y_true)
     print("Przykład 3 — multiclass:")
     print("loss =", loss.item())

@@ -1,9 +1,9 @@
 import torch
 import torch.nn as nn
 
-from blocks import MiddleBlock
-from encoder import Encoder
-from decoder import Decoder
+from .blocks import MiddleBlock
+from .encoder import Encoder
+from .decoder import Decoder
 
 
 class UNet(nn.Module):
