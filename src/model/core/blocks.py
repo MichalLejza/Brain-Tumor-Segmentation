@@ -13,14 +13,23 @@ class ConvBlock(nn.Module):
 
         layers: list[nn.Module] = []
 
-        layers.append(nn.Conv2d(in_channels, out_channels, kernel_size=3, padding=1, bias=False))
+        layers.append(nn.Conv2d(in_channels=in_channels,
+                                out_channels=out_channels,
+                                kernel_size=3,
+                                padding=1,
+                                bias=False))
         if normalization == 'batch':
             layers.append(nn.BatchNorm2d(out_channels))
         elif normalization == 'instance':
             layers.append(nn.InstanceNorm2d(out_channels))
+
         layers.append(self._get_activation(activation))
 
-        layers.append(nn.Conv2d(out_channels, out_channels, kernel_size=3, padding=1, bias=False))
+        layers.append(nn.Conv2d(in_channels=out_channels,
+                                out_channels=out_channels,
+                                kernel_size=3,
+                                padding=1,
+                                bias=False))
         if normalization == 'batch':
             layers.append(nn.BatchNorm2d(out_channels))
         elif normalization == 'instance':
@@ -82,6 +91,7 @@ class DownBlock(nn.Module):
     def __repr__(self):
         return f"{self.__class__.__name__}(\nconv={self.conv_block}\npool=MaxPool2d(2,2)\n)"
 
+
 class UpBlock(nn.Module):
     def __init__(self,
                  in_channels: int,
@@ -120,7 +130,11 @@ class MiddleBlock(nn.Module):
                  normalization: str = 'batch',
                  dropout: float = 0.0):
         super().__init__()
-        self.conv_block = ConvBlock(in_channels, out_channels, activation, normalization, dropout)
+        self.conv_block = ConvBlock(in_channels,
+                                    out_channels,
+                                    activation,
+                                    normalization,
+                                    dropout)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.conv_block(x)
@@ -130,4 +144,3 @@ class MiddleBlock(nn.Module):
         info += f'conv={self.conv_block}\n'
         info += ')'
         return info
-

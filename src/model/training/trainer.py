@@ -1,9 +1,7 @@
-from typing import Optional
-
 import torch
 from torch import nn
 from torch.cuda.amp import GradScaler, autocast
-from torch.utils.data import DataLoader
+from tqdm import tqdm
 
 
 class Trainer:
@@ -13,7 +11,7 @@ class Trainer:
                  loss_function: nn.Module,
                  metrics: dict,
                  device: torch.device,
-                 scheduler: Optional[torch.optim.lr_scheduler._LRScheduler] = None,
+                 scheduler = None,
                  mixed_precision: bool = True,
                  weights_path: str = None
                  ) -> None:
@@ -88,3 +86,42 @@ class Trainer:
         epoch_metrics = {name: value / total_batches for name, value in metrics_sum.items()}
         return epoch_loss, epoch_metrics
 
+    def save_checkpoint(self, val_score):
+        checkpoint = {
+            "model_state": self.model.state_dict(),
+            "optimizer_state": self.optimizer.state_dict(),
+            "best_val_score": val_score,
+        }
+        torch.save(checkpoint, self.weights_path)
+        print("Checkpoint saved")
+
+    def load_checkpoint(self):
+        checkpoint = torch.load(self.weights_path, map_location=self.device)
+        self.model.load_state_dict(checkpoint["model_state"])
+        self.optimizer.load_state_dict(checkpoint["optimizer_state"])
+        self.best_val_score = checkpoint["best_val_score"]
+        print("Checkpoint loaded")
+
+    def fit(self, train_loader, val_loader, epochs: int):
+        for _ in tqdm(range(1, epochs + 1), desc="Epoch {}".format(epochs)):
+            train_loss, train_metrics = self.train_one_epoch(train_loader)
+            val_loss, val_metrics = self.validate_one_epoch(val_loader)
+
+            print(f"[TRAIN] loss: {train_loss:.4f} | " +
+                  " | ".join([f"{k}: {v:.4f}" for k, v in train_metrics.items()]))
+
+            print(f"[VAL]   loss: {val_loss:.4f} | " +
+                  " | ".join([f"{k}: {v:.4f}" for k, v in val_metrics.items()]))
+
+            if self.scheduler is not None:
+                self.scheduler.step(val_loss)
+
+            main_metric_name = list(val_metrics.keys())[0]
+            val_score = val_metrics[main_metric_name]
+
+            if val_score > self.best_val_score:
+                self.best_val_score = val_score
+                self.save_checkpoint(val_score)
+
+        print("\nTraining complete.")
+        print(f"Best validation metric: {self.best_val_score:.4f}")
