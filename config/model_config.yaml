@@ -1,5 +1,5 @@
 # =================
-# Model Parameters
+# Parametry Modelu
 # =================
 model:
   input_channels: 1  # 1 for gray-scale, 3 for rgb
@@ -10,15 +10,60 @@ model:
   use_skip_connections: true
   initializer: he
 
+  activation:
+    encoder: relu
+    decoder: relu
+    output: sigmoid
 
-activation:
-  encoder: relu
-  decoder: relu
-  output: sigmoid
+  dropout:
+    enabled: true
+    rate: 0.1
 
+metrics:
+  multiclass:
+    - "dice_multiclass"
+    - "iou_multiclass"
+  binary:
+    - "dice_binary"
+    - "iou_binary"
 
-dropout:
-  enabled: true
-  rate: 0.1
+loss:
+  dice_bce:
+    enabled: false
+    weight_dice: 0.7
+    weight_bce: 0.3
+  dice:
+    enabled: true
 
+optimizer:
+  adam:
+    lr: 0.0001
+    weight_decay: 0.0005
+    betas: [0.9, 0.999]
+  sgd:
+    lr: 0.0001
+    weight_decay: 0.0005
+    momentum: 0.9
+
+scheduler:
+  type: "reduce_lr_on_plateau"
+  factor: 0.5
+  patience: 3
+  min_lr: 1e-7
+  step_size: 10
+  t_max: 50
+
+training:
+  epochs: 50
+  save_best_on: "dice_multiclass"
+  early_stopping: true
+  early_stopping_patience: 8
+
+validation:
+  interval: 1
+
+testing:
+  save_predictions: true
+  output_dir: "./outputs"
+  threshold: 0.5
 

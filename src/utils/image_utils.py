@@ -11,24 +11,38 @@ CONFIG_DIR = PROJECT_ROOT / 'config'
 
 def get_file_from_modality(patient_dir: Path, modality: str) -> Path:
     """
+    Zwraca pełną ścieżkę do pliku .nii z podaną modalnością dla danego pacjenta.
 
-    :param patient_dir:
-    :param modality:
-    :return:
+    Args:
+        patient_dir (Path): Pełna ścieżka do folderu (pacjent)
+        modality (str): Modalność dla której chcemy plik
+
+    Returns:
+        Path: Pełną ścieżkę pliku z podaną modalnością
+
+    Raises:
+        FileNotFoundError: Jeśli podany folder (pacjent) nie istnieje
+        ValueError: Jeśli podana modalność nie istnieje
     """
-    wanted_path: Path = patient_dir
+    if not patient_dir.exists():
+        raise FileNotFoundError(f"[ERROR] Patient directory does not exist: {patient_dir}")
+
     for file in os.listdir(patient_dir):
-        file_modality: str = get_file_modality(file)
-        if file_modality == modality:
-            wanted_path = wanted_path / file
-    return wanted_path
+        if get_file_modality(file) == modality:
+            return patient_dir / file
+
+    raise ValueError(f"[ERROR] Modality '{modality}' not found in directory: {patient_dir}")
 
 
 def get_file_modality(filename: str) -> str:
     """
 
-    :param filename:
-    :return:
+
+    Args:
+        filename (str):
+
+    Returns:
+        str:
     """
     last_part: str = filename.split('-')[-1]
     modality: str = last_part.split('.')[0]
