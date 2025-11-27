@@ -7,14 +7,26 @@ from src.dataset_handler.transforms import Transforms
 
 
 class MedicalDataset(Dataset):
+    """
+
+    """
     def __init__(self, samples: list[tuple[str, str | None]], transform: Transforms = None):
         self.samples: list[tuple[str, str | None]] = samples
         self.transform: Transforms = transform
 
     def __len__(self):
+        """
+
+        :return:
+        """
         return len(self.samples)
 
     def __getitem__(self, idx: int):
+        """
+
+        :param idx:
+        :return:
+        """
         image_path, mask_path = self.samples[idx]
         image = np.load(image_path)
         mask = None

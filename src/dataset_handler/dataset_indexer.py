@@ -21,6 +21,12 @@ class DatasetIndexer:
 
     @staticmethod
     def _build_split(split_path: Path) -> list[Tuple[str, Optional[str]]]:
+        """
+
+        :param split_path:
+        :return:
+        :raises: FileNotFoundError:
+        """
         if not split_path.exists():
             raise FileNotFoundError(f"Split path not found: {split_path}")
 
@@ -42,11 +48,21 @@ class DatasetIndexer:
         return indexed
 
     def get_split(self, split: str) -> list[Tuple[str, Optional[str]]]:
+        """
+
+        :param split:
+        :return:
+        :raises: FileNotFoundError:
+        """
         if split not in self.index:
             raise ValueError(f"Invalid split '{split}'. Must be one of: {list(self.index.keys())}")
         return self.index[split]
 
     def __repr__(self) -> str:
+        """
+
+        :return:
+        """
         lines = ["[DatasetIndexer Summary]"]
         for mode, paths in self.index.items():
             lines.append(f" - {mode} files: {len(paths)}")

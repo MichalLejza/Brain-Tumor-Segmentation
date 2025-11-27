@@ -7,6 +7,9 @@ from src.utils.image_utils import load_dataset_config
 
 
 class DataHandler:
+    """
+
+    """
     def __init__(self):
         self.dataset_config: dict = load_dataset_config()
         self.indexer: DatasetIndexer = DatasetIndexer()
@@ -16,6 +19,10 @@ class DataHandler:
         self._init_datasets_and_loaders()
 
     def _init_datasets_and_loaders(self):
+        """
+
+        :return:
+        """
         for split in ['train', 'val', 'test']:
             config: dict = self.dataset_config.get('loader').get(split)
             samples: list[tuple[str, str | None]] = self.indexer.get_split(split)
@@ -37,4 +44,9 @@ class DataHandler:
             self.dataloaders[split] = loader
 
     def get_loader(self, split: str) -> DataLoader:
+        """
+
+        :param split:
+        :return:
+        """
         return self.dataloaders[split]

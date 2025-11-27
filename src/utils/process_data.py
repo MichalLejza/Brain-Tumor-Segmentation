@@ -10,12 +10,15 @@ from src.utils.image_utils import get_all_file_types, get_file_from_modality
 
 def load_modalities(patient_path: Path) -> tuple[np.ndarray, np.ndarray | None]:
     """
+    Function gets path to a directory of a patient that contains NiFTI files (may contain segmentation mask),
+    opens them and combines them into a single numpy array of dimensions and rearages it into shape of (4, H, W, D).
 
+    :param patient_path: Path to a directory of a patient
+    :return: Tuple, where first element is numpy array of combined modalities (4, H, W, D) and second element is numpy array of masks (H, W, D)
     """
+
     if not patient_path.exists():
         raise FileNotFoundError(f"[ERROR] Patient directory does not exist: {patient_path}")
-    if not patient_path.is_dir():
-        raise NotADirectoryError(f"[ERROR] Expected directory but got file: {patient_path}")
 
     modalities: list[str] = get_all_file_types()
 
@@ -23,16 +26,10 @@ def load_modalities(patient_path: Path) -> tuple[np.ndarray, np.ndarray | None]:
         modalities.remove("seg")
 
     images_list: list[np.ndarray] = []
-    shape_ref: tuple[int, int, int] | None = None
 
+    # We go through each of modality, open it and add to images_list
     for modality in modalities:
-        try:
-            file_path: Path = get_file_from_modality(patient_path, modality)
-        except Exception as e:
-            raise RuntimeError(f"[ERROR] Failed to determine file path for modality '{modality}'.\n{e}")
-
-        if not file_path.exists():
-            raise FileNotFoundError(f"[ERROR] Missing modality '{modality}' in patient folder: {patient_path}")
+        file_path: Path = get_file_from_modality(patient_path, modality)
 
         try:
             itk_img = sitk.ReadImage(str(file_path))
@@ -40,39 +37,26 @@ def load_modalities(patient_path: Path) -> tuple[np.ndarray, np.ndarray | None]:
         except Exception as e:
             raise RuntimeError(f"[ERROR] Failed to load image '{file_path}': {e}")
 
-        if shape_ref is None:
-            shape_ref = img_array.shape
-        elif img_array.shape != shape_ref:
-            raise ValueError(f"[ERROR] Inconsistent shape for modality '{modality}': {img_array.shape} vs expected {shape_ref}")
-
         images_list.append(img_array)
 
     images = np.stack(images_list, axis=0).astype(np.float32)
-    # Move axis from (C, D, H, W) to (C, H, W, D)
+    # Move axis from (4, D, H, W) to (4, H, W, D)
     images = np.moveaxis(images, 1, -1)
 
     mask = None
     has_seg: bool = any("seg" in f.lower() for f in os.listdir(patient_path))
 
+    # If directory contains segmentation mask
     if has_seg:
-        mask_path: Path = get_file_from_modality(
-            patient_dir=patient_path,
-            modality="seg"
-        )
-
-        if not mask_path.exists():
-            raise FileNotFoundError(f"[ERROR] Segmentation mask expected but not found: {mask_path}")
-
+        mask_path: Path = get_file_from_modality(patient_dir=patient_path, modality="seg")
+        # Open segmentation mask
         try:
             mask_itk = sitk.ReadImage(str(mask_path))
             mask_array: np.ndarray = sitk.GetArrayFromImage(mask_itk)
         except Exception as e:
             raise RuntimeError(f"[ERROR] Failed to load mask image '{mask_path}'.\n{e}")
 
-        if shape_ref != mask_array.shape:
-            raise ValueError(f"[ERROR] Inconsistent mask shape: {mask_array.shape} != {shape_ref}")
-
-        # Mask shape: (D, H, W) → (H, W, D)
+        # Mask axis from (D, H, W) to (H, W, D)
         mask = np.moveaxis(mask_array, 0, -1).astype(np.uint8)
 
     return images, mask
@@ -81,11 +65,13 @@ def load_modalities(patient_path: Path) -> tuple[np.ndarray, np.ndarray | None]:
 def save_slices(images: np.ndarray, mask: np.ndarray | None, output_dir: Path) -> None:
     """
 
+    :param images:
+    :param mask:
+    :param output_dir:
+    :return: None
     """
-    try:
-        os.makedirs(output_dir, exist_ok=True)
-    except Exception as e:
-        raise FileNotFoundError(f"[ERROR] Cannot create output directory '{output_dir}': {e}")
+
+    os.makedirs(output_dir, exist_ok=True)
 
     if images.ndim not in (3, 4):
         raise ValueError(f"[ERROR] 'images' must have shape (height, width, depth) or (modality, height, width, depth), got {images.shape}")
@@ -119,14 +105,14 @@ def save_slices(images: np.ndarray, mask: np.ndarray | None, output_dir: Path) -
 
 def process_patient(patient_path: Path, output_dir: Path) -> None:
     """
-    Funkcja zbiera wszystkie modalności i opcjonalnie maski, tworzy docelowy folder pacjenta
-    i zapisuje zdjęcia i maski za pomocą funkcji save_slices()
+
+    :param patient_path:
+    :param output_dir:
+    :return: None
     """
 
     if not patient_path.exists():
         raise FileNotFoundError(f"[ERROR] Patient directory does not exist: {patient_path}")
-    if not patient_path.is_dir():
-        raise NotADirectoryError(f"[ERROR] Expected a directory but got file: {patient_path}")
 
     # Tworzenie folderu docelowego (pacjenta)
     patient_name: str = patient_path.name
@@ -152,8 +138,11 @@ def process_patient(patient_path: Path, output_dir: Path) -> None:
 
 def process_split(split_name: str, raw_path: Path, processed_path: Path) -> None:
     """
-    Przetwarza folder wybranego splitu np. train, tworzy foldery pacjentów o takiej samej nazwie i
-    dla każdego pacjenta, wywołuje funkcję process_patient()
+
+    :param split_name:
+    :param raw_path:
+    :param processed_path:
+    :return: None
     """
 
     split_raw: Path = raw_path / split_name   # Ścieżka źródłowa splitu
@@ -161,16 +150,11 @@ def process_split(split_name: str, raw_path: Path, processed_path: Path) -> None
 
     if not split_raw.exists():
         raise FileNotFoundError(f"[ERROR] Split directory does not exist: {split_raw}")
-    if not split_raw.is_dir():
-        raise NotADirectoryError(f"[ERROR] Expected directory but found file: {split_raw}")
 
     # Tworzymy folder docelowy
     os.makedirs(split_processed, exist_ok=True)
     # Tworzymy listę ścieżek, która każda zawiera folder pacjenta
     patients: list[Path] = [p for p in split_raw.iterdir() if p.is_dir()]
-
-    if not patients:
-        raise ValueError(f"[ERROR] No patient directories found inside {split_raw}")
 
     # Przetwarzamy każdy folder z pacjentami
     for patient_path in tqdm(patients, desc=f"Processing split '{split_name}'"):
@@ -186,13 +170,15 @@ def process_split(split_name: str, raw_path: Path, processed_path: Path) -> None
 def prepare_dataset(raw_dir: str, processed_dir: str) -> None:
     """
 
+    :param raw_dir:
+    :param processed_dir:
+    :return: None
     """
-    raw_path = Path(raw_dir)
+
+    raw_path: Path = Path(raw_dir)
 
     if not raw_path.exists():
         raise FileNotFoundError(f"[ERROR] Raw dataset directory does not exist: {raw_path}")
-    if not raw_path.is_dir():
-        raise NotADirectoryError(f"[ERROR] Expected directory but got file: {raw_path}")
 
     # Tworzenie ścieżki docelowej
     processed_path: Path = Path(processed_dir)
@@ -211,3 +197,4 @@ def prepare_dataset(raw_dir: str, processed_dir: str) -> None:
             )
         except Exception as e:
             raise RuntimeError(f"[ERROR] Failed to process split '{split}'.\n{e}")
+

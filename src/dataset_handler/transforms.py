@@ -97,6 +97,12 @@ class Transforms:
                 self.transforms.append(Normalize(mean=transform.get('mean'), std=transform.get('std')))
 
     def __call__(self, img, mask):
+        """
+
+        :param img:
+        :param mask:
+        :return:
+        """
         for transform in self.transforms:
             img, mask = transform(img, mask)
         return img, mask
