@@ -23,6 +23,23 @@ class UNet(nn.Module):
                  initializer: str = 'he',
                  apply_output_activation: bool = True
                  ) -> None:
+        """
+
+        :param input_channels:
+        :param output_channels:
+        :param encoder_channels:
+        :param middle_channels:
+        :param decoder_channels:
+        :param activation_encoder:
+        :param activation_decoder:
+        :param output_activation:
+        :param normalization:
+        :param dropout_enabled:
+        :param dropout:
+        :param use_skip_connections:
+        :param initializer:
+        :param apply_output_activation:
+        """
         super().__init__()
 
         self.num_classes = output_channels

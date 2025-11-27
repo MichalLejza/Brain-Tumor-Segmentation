@@ -5,6 +5,10 @@ import torch.nn as nn
 
 class DiceLoss(nn.Module):
     def __init__(self, smooth: float = 1e-6):
+        """
+
+        :param smooth:
+        """
         super().__init__()
         self.smooth = smooth
 
@@ -38,6 +42,12 @@ class DiceLoss(nn.Module):
 
 class DiceBCELoss(nn.Module):
     def __init__(self, alpha: float = 0.7, beta: float = 0.3, smooth: float = 1e-6):
+        """
+
+        :param alpha:
+        :param beta:
+        :param smooth:
+        """
         super().__init__()
         self.alpha = alpha
         self.beta = beta
@@ -45,6 +55,12 @@ class DiceBCELoss(nn.Module):
         self.bce = nn.BCEWithLogitsLoss()
 
     def forward(self, y_pred: torch.Tensor, y_true: torch.Tensor) -> torch.Tensor:
+        """
+
+        :param y_pred:
+        :param y_true:
+        :return:
+        """
         if y_true.ndim == 3:
             y_true = y_true.unsqueeze(1)
 

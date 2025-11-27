@@ -10,6 +10,14 @@ class Decoder(nn.Module):
                  normalization: str = 'batch',
                  dropout: float = 0.0,
                  use_skip_connections: bool = True):
+        """
+
+        :param channels:
+        :param activation:
+        :param normalization:
+        :param dropout:
+        :param use_skip_connections:
+        """
         super().__init__()
         self.use_skip_connections = use_skip_connections
 

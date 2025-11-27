@@ -5,6 +5,14 @@ def dice_score_binary(y_pred: torch.Tensor,
                y_true: torch.Tensor,
                threshold: float = 0.5,
                eps: float = 1e-6) -> torch.Tensor:
+    """
+
+    :param y_pred:
+    :param y_true:
+    :param threshold:
+    :param eps:
+    :return:
+    """
 
     if y_pred.dtype != torch.bool:
         y_pred = torch.sigmoid(y_pred)
@@ -24,6 +32,15 @@ def dice_score_multiclass(y_pred: torch.Tensor,
                           y_true: torch.Tensor,
                           num_classes: int,
                           eps: float = 1e-6) -> torch.Tensor:
+    """
+
+
+    :param y_pred:
+    :param y_true:
+    :param num_classes:
+    :param eps:
+    :return:
+    """
 
     y_pred_labels = torch.argmax(y_pred, dim=1)
 
@@ -48,6 +65,14 @@ def iou_score_binary(y_pred: torch.Tensor,
                      y_true: torch.Tensor,
                      threshold: float = 0.5,
                      eps: float = 1e-6) -> torch.Tensor:
+    """
+
+    :param y_pred:
+    :param y_true:
+    :param threshold:
+    :param eps:
+    :return:
+    """
 
     if y_pred.dtype != torch.bool:
         y_pred = torch.sigmoid(y_pred)
@@ -68,6 +93,14 @@ def iou_score_multiclass(y_pred: torch.Tensor,
                          y_true: torch.Tensor,
                          num_classes: int,
                          eps: float = 1e-6) -> torch.Tensor:
+    """
+
+    :param y_pred:
+    :param y_true:
+    :param num_classes:
+    :param eps:
+    :return:
+    """
 
     y_pred_labels = torch.argmax(y_pred, dim=1)
 
@@ -88,6 +121,11 @@ def iou_score_multiclass(y_pred: torch.Tensor,
 
 
 def get_metric(name: str):
+    """
+
+    :param name:
+    :return:
+    """
     name = name.lower()
     if name == "dice_score_binary":
         return dice_score_binary

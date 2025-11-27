@@ -15,6 +15,17 @@ class Trainer:
                  mixed_precision: bool = True,
                  weights_path: str = None
                  ) -> None:
+        """
+
+        :param model:
+        :param optimizer:
+        :param loss_function:
+        :param metrics:
+        :param device:
+        :param scheduler:
+        :param mixed_precision:
+        :param weights_path:
+        """
         self.model = model.to(device)
         self.optimizer = optimizer
         self.loss_function = loss_function

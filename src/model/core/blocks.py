@@ -3,15 +3,20 @@ import torch.nn as nn
 
 
 class ConvBlock(nn.Module):
-    """
-
-    """
     def __init__(self,
                  in_channels: int,
                  out_channels: int,
                  activation: str = 'relu',
                  normalization: str = 'batch',
                  dropout: float = 0.0,):
+        """
+
+        :param in_channels:
+        :param out_channels:
+        :param activation:
+        :param normalization:
+        :param dropout:
+        """
         super().__init__()
 
         layers: list[nn.Module] = []
@@ -68,6 +73,14 @@ class DownBlock(nn.Module):
                  activation: str = 'relu',
                  normalization: str = 'batch',
                  dropout: float = 0.0):
+        """
+
+        :param in_channels:
+        :param out_channels:
+        :param activation:
+        :param normalization:
+        :param dropout:
+        """
 
         super().__init__()
         self.conv_block = ConvBlock(in_channels,
@@ -91,6 +104,14 @@ class UpBlock(nn.Module):
                  activation: str = 'relu',
                  normalization: str = 'batch',
                  dropout: float = 0.0):
+        """
+
+        :param in_channels:
+        :param out_channels:
+        :param activation:
+        :param normalization:
+        :param dropout:
+        """
 
         super().__init__()
         self.upconv = nn.ConvTranspose2d(in_channels,
@@ -121,12 +142,21 @@ class UpBlock(nn.Module):
 
 
 class MiddleBlock(nn.Module):
+
     def __init__(self,
                  in_channels: int,
                  out_channels: int,
                  activation: str = 'relu',
                  normalization: str = 'batch',
                  dropout: float = 0.0):
+        """
+
+        :param in_channels:
+        :param out_channels:
+        :param activation:
+        :param normalization:
+        :param dropout:
+        """
 
         super().__init__()
         self.conv_block = ConvBlock(in_channels,

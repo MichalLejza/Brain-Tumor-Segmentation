@@ -10,6 +10,15 @@ class Encoder(nn.Module):
                  activation: str = 'relu',
                  normalization: str = 'batch',
                  dropout: float = 0.0,):
+        """
+
+        :param in_channels:
+        :param out_channels:
+        :param activation:
+        :param normalization:
+        :param dropout:
+        """
+
         super().__init__()
 
         layers = []
