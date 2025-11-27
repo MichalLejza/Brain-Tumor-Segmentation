@@ -4,7 +4,9 @@ from src.utils.image_utils import load_dataset_config
 
 
 class DatasetIndexer:
+    """
 
+    """
     def __init__(self):
         self.dataset_config: dict = load_dataset_config()
         self.train_path: Path = Path(self.dataset_config['data']['processed']['train_dir'])
@@ -44,11 +46,8 @@ class DatasetIndexer:
             raise ValueError(f"Invalid split '{split}'. Must be one of: {list(self.index.keys())}")
         return self.index[split]
 
-    def summary(self) -> str:
+    def __repr__(self) -> str:
         lines = ["[DatasetIndexer Summary]"]
         for mode, paths in self.index.items():
             lines.append(f" - {mode} files: {len(paths)}")
         return "\n".join(lines)
-
-    def __repr__(self) -> str:
-        return self.summary()

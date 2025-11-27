@@ -6,72 +6,93 @@ from src.utils.image_utils import load_dataset_config
 
 
 class Resize:
-    def __init__(self, height, width):
-        self.size = [height, width]
+    """
 
-    def __call__(self, img, mask):
-        img = f.resize(img, self.size, interpolation=InterpolationMode.BILINEAR)
-        mask = f.resize(mask, self.size, interpolation=InterpolationMode.NEAREST)
-        return img, mask
+    """
+    def __init__(self, height: int, width: int):
+        self.size: list[int] = [height, width]
+
+    def __call__(self, image, mask):
+        image: torch.Tensor = f.resize(image, self.size, interpolation=InterpolationMode.BILINEAR)
+        mask: torch.Tensor = f.resize(mask, self.size, interpolation=InterpolationMode.NEAREST)
+        return image, mask
+
 
 class RandomHorizontalFlip:
-    def __init__(self, p=0.5):
-        self.p = p
+    """
+
+    """
+    def __init__(self, probability: float=0.5):
+        self.probability: float = probability
 
     def __call__(self, img, mask):
-        if random.random() < self.p:
-            img = f.hflip(img)
-            mask = f.hflip(mask)
+        if random.random() < self.probability:
+            img: torch.Tensor = f.hflip(img)
+            mask: torch.Tensor = f.hflip(mask)
         return img, mask
+
 
 class RandomRotation:
-    def __init__(self, degrees=0):
-        self.degrees = degrees
+    """
+
+    """
+    def __init__(self, degrees: int=0):
+        self.degrees: int = degrees
 
     def __call__(self, img, mask):
-        angle = random.uniform(-self.degrees, self.degrees)
-        img = f.rotate(img, angle, interpolation=InterpolationMode.BILINEAR)
-        mask = f.rotate(mask, angle, interpolation=InterpolationMode.NEAREST)
+        angle: float = random.uniform(-self.degrees, self.degrees)
+        img: torch.Tensor = f.rotate(img, angle, interpolation=InterpolationMode.BILINEAR)
+        mask: torch.Tensor = f.rotate(mask, angle, interpolation=InterpolationMode.NEAREST)
         return img, mask
+
 
 class ToTensor:
-    def __call__(self, img, mask):
-        if isinstance(img, np.ndarray):
-            img = torch.from_numpy(img).float()
-        if isinstance(mask, np.ndarray):
-            mask = torch.from_numpy(mask).long()
+    """
 
+    """
+    def __call__(self, img: np.ndarray, mask: np.ndarray):
+        if isinstance(img, np.ndarray):
+            img: torch.Tensor = torch.from_numpy(img).float()
+        if isinstance(mask, np.ndarray):
+            mask: torch.Tensor = torch.from_numpy(mask).long()
         return img, mask
 
+
 class Normalize:
-    def __init__(self, mean, std):
-        self.mean = mean
-        self.std = std
+    """
+
+    """
+    def __init__(self, mean: list[float], std: list[float]):
+        self.mean: list[float] = mean
+        self.std: list[float] = std
 
     def __call__(self, img, mask):
-        img = f.normalize(img, self.mean, self.std)
+        img: torch.Tensor = f.normalize(img, self.mean, self.std)
         return img, mask
 
 
 class Transforms:
+    """
+
+    """
     def __init__(self, split: str = 'train'):
-        dataset_config = load_dataset_config()
-        transform_list = dataset_config.get('transform').get(split)
-        self.transforms = []
-        self.split = split
+        dataset_config: dict = load_dataset_config()
+        transform_list: dict = dataset_config.get('transform').get(split)
+        self.transforms: list = []
+        self.split: str = split
 
         for transform in transform_list:
-            name = transform['name']
+            name: str = transform['name']
             if name == 'Resize':
                 self.transforms.append(Resize(height=transform['height'], width=transform['width']))
             if name == 'ToTensor':
                 self.transforms.append(ToTensor())
             elif name == 'RandomHorizontalFlip':
-                p = transform.get('p', 0.5)
-                self.transforms.append(RandomHorizontalFlip(p))
+                probability: float = transform.get('probability', 0.5)
+                self.transforms.append(RandomHorizontalFlip(probability=probability))
             elif name == 'RandomRotation':
-                deg = transform.get('degrees', 0)
-                self.transforms.append(RandomRotation(deg))
+                degrees: int = transform.get('degrees', 0)
+                self.transforms.append(RandomRotation(degrees=degrees))
             elif name == 'Normalize':
                 self.transforms.append(Normalize(mean=transform.get('mean'), std=transform.get('std')))
 

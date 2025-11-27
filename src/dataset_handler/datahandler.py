@@ -1,28 +1,26 @@
 from torch.utils.data import DataLoader
 
-from .dataset import MedicalDataset
-from .dataset_indexer import DatasetIndexer
-from .transforms import Transforms
-import torch.multiprocessing as mp
+from src.dataset_handler.dataset import MedicalDataset
+from src.dataset_handler.dataset_indexer import DatasetIndexer
+from src.dataset_handler.transforms import Transforms
 from src.utils.image_utils import load_dataset_config
-mp.set_start_method('spawn', force=True)
 
 
 class DataHandler:
     def __init__(self):
-        self.dataset_config = load_dataset_config()
-        self.indexer = DatasetIndexer()
-        self.datasets = {}
-        self.dataloaders = {}
+        self.dataset_config: dict = load_dataset_config()
+        self.indexer: DatasetIndexer = DatasetIndexer()
+        self.datasets: dict[str, MedicalDataset] = dict()
+        self.dataloaders: dict[str, DataLoader] = dict()
 
         self._init_datasets_and_loaders()
 
     def _init_datasets_and_loaders(self):
         for split in ['train', 'val', 'test']:
-            config = self.dataset_config.get('loader').get(split)
-            samples = self.indexer.get_split(split)
-            transform = Transforms(split=split)
-            dataset = MedicalDataset(samples=samples, transform=transform)
+            config: dict = self.dataset_config.get('loader').get(split)
+            samples: list[tuple[str, str | None]] = self.indexer.get_split(split)
+            transform: Transforms = Transforms(split=split)
+            dataset: MedicalDataset = MedicalDataset(samples=samples, transform=transform)
 
             loader = DataLoader(
                 dataset=dataset,

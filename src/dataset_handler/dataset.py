@@ -1,16 +1,15 @@
 import os
-from typing import Tuple, Optional, List
-
 import numpy as np
+
 from torch.utils.data import Dataset
 
 from src.dataset_handler.transforms import Transforms
 
 
 class MedicalDataset(Dataset):
-    def __init__(self, samples: List[Tuple[str, Optional[str]]], transform: Transforms = None):
-        self.samples = samples
-        self.transform = transform
+    def __init__(self, samples: list[tuple[str, str | None]], transform: Transforms = None):
+        self.samples: list[tuple[str, str | None]] = samples
+        self.transform: Transforms = transform
 
     def __len__(self):
         return len(self.samples)
@@ -29,4 +28,4 @@ class MedicalDataset(Dataset):
 
         if mask is not None:
             return image, mask
-        return image,
+        return image
