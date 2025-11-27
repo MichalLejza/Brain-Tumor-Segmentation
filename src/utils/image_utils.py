@@ -3,6 +3,7 @@ from pathlib import Path
 
 import yaml
 
+# Global variables, used for opening config files.
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 CONFIG_DIR = PROJECT_ROOT / 'config'
 
@@ -11,10 +12,11 @@ def get_file_from_modality(patient_dir: Path, modality: str) -> Path:
     """
 
 
-    :param patient_dir: fsfs
-    :param modality: fsfs
-    :return: sffs
+    :param patient_dir: Path to the patient directory
+    :param modality: Modality of a file (t1n, t2f, t2w, seg...)
+    :return: Full path to the file of a given modality
     """
+
     if not patient_dir.exists():
         raise FileNotFoundError(f"[ERROR] Patient directory does not exist: {patient_dir}")
 
@@ -28,19 +30,24 @@ def get_file_from_modality(patient_dir: Path, modality: str) -> Path:
 def get_file_modality(filename: str) -> str:
     """
 
-    :param filename:
-    :return:
+
+    :param filename: Full path to a NiFTI file or just name of NiFTI file
+    :return: Modality of a file (t1n, t2f, t2w, seg...)
     """
+
     last_part: str = filename.split('-')[-1]
     modality: str = last_part.split('.')[0]
+
     return modality
 
 
 def load_dataset_config() -> dict:
     """
 
-    :return:
+
+    :return: Dictionary with all configurations from 'dataset_config.yaml'
     """
+
     dataset_config_path: Path = CONFIG_DIR / "dataset_config.yaml"
 
     if not dataset_config_path.exists():
@@ -57,7 +64,8 @@ def load_dataset_config() -> dict:
 def load_model_config() -> dict:
     """
 
-    :return:
+
+    :return: Dictionary with all configurations from 'model_config.yaml'
     """
 
     model_config_path: Path = CONFIG_DIR / 'model_config.yaml'
@@ -76,6 +84,7 @@ def load_model_config() -> dict:
 
 def get_all_file_types() -> list[str]:
     """
+
 
     :return: List of all modalities that exist across all splits
     """
