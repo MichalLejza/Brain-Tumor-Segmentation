@@ -1,9 +1,9 @@
-# =================
-# Parametry Modelu
-# =================
+# ====================================
+# MODEL
+# ====================================
 model:
-  input_channels: 1  # 1 for gray-scale, 3 for rgb
-  output_classes: 4  # number of classes
+  input_channels: 4
+  output_channels: 4
   encoder_channels: [64, 128, 256, 512]
   middle_channels: 1024
   decoder_channels: [512, 256, 128, 64]
@@ -19,51 +19,67 @@ model:
     enabled: true
     rate: 0.1
 
-metrics:
-  multiclass:
-    - "dice_multiclass"
-    - "iou_multiclass"
-  binary:
-    - "dice_binary"
-    - "iou_binary"
-
+# ====================================
+# LOSS (zgodnie z build_loss())
+# ====================================
 loss:
-  dice_bce:
-    enabled: false
-    weight_dice: 0.7
-    weight_bce: 0.3
-  dice:
-    enabled: true
+  type: "dice"        # choices: dice, dice_bce
+  dice_weight: 0.7
+  bce_weight: 0.3
 
+# ====================================
+# METRICS
+# ====================================
+metrics:
+  - "dice_score_multiclass"
+  - "iou_score_multiclass"
+
+# ====================================
+# OPTIMIZER
+# ====================================
 optimizer:
-  adam:
-    lr: 0.0001
-    weight_decay: 0.0005
-    betas: [0.9, 0.999]
-  sgd:
-    lr: 0.0001
-    weight_decay: 0.0005
-    momentum: 0.9
+  type: "adam"            # choices: adam, sgd
+  lr: 0.0001
+  weight_decay: 0.0005
+  betas: [0.9, 0.999]     # used only for adam
+  momentum: 0.9           # used only for sgd
 
+# ====================================
+# SCHEDULER
+# ====================================
 scheduler:
-  type: "reduce_lr_on_plateau"
+  type: "reduce_lr_on_plateau"   # choices: reduce_lr_on_plateau, step_lr, cosine_annealing, none
   factor: 0.5
   patience: 3
   min_lr: 1e-7
   step_size: 10
   t_max: 50
 
+# ====================================
+# TRAINING SETTINGS
+# ====================================
 training:
   epochs: 50
-  save_best_on: "dice_multiclass"
+  mixed_precision: true
+  save_best_on: "dice_score_multiclass"
   early_stopping: true
   early_stopping_patience: 8
 
+# ====================================
+# VALIDATION
+# ====================================
 validation:
   interval: 1
 
+# ====================================
+# TESTING
+# ====================================
 testing:
   save_predictions: true
   output_dir: "./outputs"
   threshold: 0.5
 
+# ====================================
+# DEVICE
+# ====================================
+device: "cuda"

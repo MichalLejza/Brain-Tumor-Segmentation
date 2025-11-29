@@ -17,7 +17,7 @@ def load_modalities(patient_path: Path) -> tuple[np.ndarray, np.ndarray | None]:
     :return: Tuple, where first element is numpy array of combined modalities (4, H, W, D) and second element is numpy array of masks (H, W, D)
     """
 
-    # Checking if provided patient directory exists
+    # Checking if provided patient directory truly exists
     if not patient_path.exists():
         raise FileNotFoundError(f"[ERROR] Patient directory does not exist: {patient_path}")
 

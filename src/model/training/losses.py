@@ -19,25 +19,26 @@ class DiceLoss(nn.Module):
         :param y_true: Segmentation mask as torch tensor
         :return: Value of loss
         """
+        if y_true.ndim == 4 and y_true.size(1) == 1:
+            y_true = y_true.squeeze(1)
 
-        if y_pred.shape[1] > 1:                                                 # True if number of classes is greater than 1
-            y_pred = F.softmax(y_pred, dim=1)                                   # Apply softmax for classes layer
-            y_true = F.one_hot(y_true.long(), num_classes=y_pred.shape[1])      # Transform y_pred to one hot encoding
-            y_true = y_true.permute(0, 3, 1, 2).float()                         # Change order of layers, put number of classes in second place
-        else:                                                                   # True if there are only 2 classes
-            y_pred = torch.sigmoid(y_pred)                                      # Apply sigmoid to predictions
-            if y_true.ndim == 3:                                                # True if y_true tensor is three-dimensional
-                y_true = y_true.unsqueeze(1)                                    # Change it into four-dimensional tensor - squeeze dimension at index 1
+        num_classes = y_pred.size(1)
+        y_pred = torch.softmax(y_pred, dim=1)
 
-        y_pred = y_pred.contiguous().view(y_pred.size(0), y_pred.size(1), -1)   # Flattening y_pred tensor from (B, C, H, W) to (B, C, H*W)
-        y_true = y_true.contiguous().view(y_true.size(0), y_true.size(1), -1)   # Flattening y_true tensor from (B, C, H, W) to (B, C, H*W)
+        dice_sum = torch.tensor(0.0, device=y_pred.device)
 
-        intersection = (y_pred * y_true).sum(dim=-1)
-        union = y_pred.sum(dim=-1) + y_true.sum(dim=-1)
+        for c in range(num_classes):
+            pred_c = y_pred[:, c]        # (B,H,W)
+            true_c = (y_true == c).float()  # (B,H,W)
 
-        dice = (2. * intersection + self.smooth) / (union + self.smooth)
-        dice_loss = 1 - dice.mean()
-        return dice_loss
+            intersection = (pred_c * true_c).sum()
+            union = pred_c.sum() + true_c.sum()
+
+            dice_c = (2 * intersection + self.smooth) / (union + self.smooth)
+            dice_sum += dice_c
+
+        dice_mean = dice_sum / num_classes
+        return 1 - dice_mean
 
 
 class DiceBCELoss(nn.Module):
@@ -61,6 +62,9 @@ class DiceBCELoss(nn.Module):
         :param y_true:
         :return:
         """
+
+        print(y_pred.size())
+        print(y_true.size())
         if y_true.ndim == 3:
             y_true = y_true.unsqueeze(1)
 
