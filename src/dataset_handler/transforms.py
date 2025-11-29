@@ -62,14 +62,41 @@ class Normalize:
     """
 
     """
-    def __init__(self, mean: list[float], std: list[float]):
-        self.mean: list[float] = mean
-        self.std: list[float] = std
+
+    def __init__(self, p_min: float = 0.5, p_max: float = 99.5, eps: float = 1e-8):
+        self.p_min = p_min
+        self.p_max = p_max
+        self.eps = eps
 
     def __call__(self, img, mask):
-        img: torch.Tensor = f.normalize(img, self.mean, self.std)
-        return img, mask
+        img = img.float()
 
+        C, H, W = img.shape
+        out = torch.zeros_like(img)
+
+        for c in range(C):
+
+            channel = img[c]
+
+            # ===== 1) percentile clipping =====
+            # flatten channel
+            flat = channel.view(-1)
+
+            vmin = torch.quantile(flat, self.p_min / 100)
+            vmax = torch.quantile(flat, self.p_max / 100)
+
+            channel = torch.clamp(channel, vmin, vmax)
+
+            # ===== 2) z-score =====
+            mean = channel.mean()
+            std = channel.std()
+
+            if std < self.eps:
+                std = self.eps
+
+            out[c] = (channel - mean) / std
+
+        return out, mask
 
 class Transforms:
     """
@@ -94,7 +121,7 @@ class Transforms:
                 degrees: int = transform.get('degrees', 0)
                 self.transforms.append(RandomRotation(degrees=degrees))
             elif name == 'Normalize':
-                self.transforms.append(Normalize(mean=transform.get('mean'), std=transform.get('std')))
+                self.transforms.append(Normalize())
 
     def __call__(self, img, mask):
         """

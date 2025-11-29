@@ -44,7 +44,7 @@ class Trainer:
         metrics_sum = {name: 0.0 for name in self.metrics}
         total_batches = len(data_loader)
 
-        pbar = tqdm(data_loader, desc="Training")
+        pbar = tqdm(data_loader, desc="Training", leave=False)
         for images, masks in pbar:
             images = images.to(self.device)
             masks = masks.to(self.device)
@@ -54,6 +54,22 @@ class Trainer:
             with autocast(enabled=self.mixed_precision):
                 outputs = self.model(images)
                 loss = self.loss_function(outputs, masks)
+
+            if torch.isnan(loss) or torch.isinf(loss):
+                print("\n====================== ERROR: NaN/Inf LOSS DETECTED ======================")
+                print(f"Images min/max: {images.min().item()} / {images.max().item()}")
+                print(f"Masks unique: {torch.unique(masks)}")
+                print(f"Outputs min/max: {outputs.min().item()} / {outputs.max().item()}")
+
+                print("Checking for NaN/Inf in images:", torch.isnan(images).any().item(),
+                      torch.isinf(images).any().item())
+                print("Checking for NaN/Inf in masks:", torch.isnan(masks).any().item(),
+                      torch.isinf(masks).any().item())
+                print("Checking for NaN/Inf in outputs:", torch.isnan(outputs).any().item(),
+                      torch.isinf(outputs).any().item())
+
+                print("==========================================================================\n")
+                raise ValueError("NaN/Inf detected in LOSS. Stopping training.")
 
             self.scaler.scale(loss).backward()
             self.scaler.step(self.optimizer)
@@ -82,7 +98,8 @@ class Trainer:
         total_batches = len(data_loader)
 
         with torch.no_grad():
-            for images, masks in data_loader:
+            pbar = tqdm(data_loader, desc="Validating", leave=False)
+            for images, masks in pbar:
                 images = images.to(self.device)
                 masks = masks.to(self.device)
 
@@ -119,8 +136,8 @@ class Trainer:
 
     def fit(self, train_loader, val_loader, epochs: int):
         for _ in range(1, epochs + 1):
-            val_loss, val_metrics = self.validate_one_epoch(val_loader)
             train_loss, train_metrics = self.train_one_epoch(train_loader)
+            val_loss, val_metrics = self.validate_one_epoch(val_loader)
 
             print(f"[TRAIN] loss: {train_loss:.4f} | " +
                   " | ".join([f"{k}: {v:.4f}" for k, v in train_metrics.items()]))
@@ -136,7 +153,7 @@ class Trainer:
 
             if val_score > self.best_val_score:
                 self.best_val_score = val_score
-                self.save_checkpoint(val_score)
+                # self.save_checkpoint(val_score)
 
         print("\nTraining complete.")
         print(f"Best validation metric: {self.best_val_score:.4f}")

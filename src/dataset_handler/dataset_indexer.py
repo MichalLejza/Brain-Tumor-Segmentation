@@ -1,3 +1,4 @@
+import random
 from typing import Tuple, Optional
 from pathlib import Path
 from src.utils.image_utils import load_dataset_config
@@ -13,14 +14,18 @@ class DatasetIndexer:
         self.test_path: Path = Path(self.dataset_config['data']['processed']['test_dir'])
         self.val_path: Path = Path(self.dataset_config['data']['processed']['val_dir'])
 
+        self.train_percent = self.dataset_config["dataset_percent"]["train"]
+        self.val_percent = self.dataset_config["dataset_percent"]["val"]
+        self.test_percent = self.dataset_config["dataset_percent"]["test"]
+
         self.index = {
-            "train": self._build_split(self.train_path),
-            "val": self._build_split(self.val_path),
-            "test": self._build_split(self.test_path),
+            "train": self._build_split(self.train_path, self.train_percent),
+            "val": self._build_split(self.val_path, self.val_percent),
+            "test": self._build_split(self.test_path, self.test_percent),
         }
 
     @staticmethod
-    def _build_split(split_path: Path) -> list[Tuple[str, Optional[str]]]:
+    def _build_split(split_path: Path, load_fraction: float=1.0, seed: int=42) -> list[Tuple[str, Optional[str]]]:
         """
 
         :param split_path:
@@ -44,6 +49,13 @@ class DatasetIndexer:
                 slice_id = image_file.stem.replace('slice_', '')
                 mask = mask_map.get(slice_id, None)
                 indexed.append((str(image_file), str(mask) if mask else None))
+
+        if load_fraction < 1.0:
+            random.seed(seed)
+
+            total = len(indexed)
+            target_size = max(1, int(total * load_fraction))
+            indexed = random.sample(indexed, target_size)
 
         return indexed
 

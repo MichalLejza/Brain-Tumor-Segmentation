@@ -18,6 +18,12 @@ data:
     raw_dir: '/home/michal/PycharmProjects/PracaInzynierska/semantic_segmentation/data/raw'
     processed_dir: '/home/michal/PycharmProjects/PracaInzynierska/semantic_segmentation/data/processed'
 
+
+dataset_percent:
+  train: 0.2
+  val: 0.1
+  test: 1.0
+
 # =====================
 # Transform parameters
 # =====================
@@ -58,7 +64,7 @@ transform:
 # ======================
 loader:
   train:
-    batch_size: 32
+    batch_size: 16
     shuffle: true
     num_workers: 10
     pin_memory: true
@@ -67,7 +73,7 @@ loader:
     drop_last: true
 
   val:
-    batch_size: 16
+    batch_size: 8
     shuffle: false
     num_workers: 10
     pin_memory: true

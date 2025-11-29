@@ -5,7 +5,7 @@ from pathlib import Path
 from tqdm import tqdm
 
 from src.utils.image_utils import load_dataset_config
-from src.utils.process_data import process_patient
+from src.process_data.process_data import process_patient
 
 
 def create_samples() -> None:
