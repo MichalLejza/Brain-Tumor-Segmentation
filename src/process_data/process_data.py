@@ -167,7 +167,7 @@ def process_split(split_name: str, raw_path: Path, processed_path: Path) -> None
     os.makedirs(split_processed, exist_ok=True)
     patients: list[Path] = [p for p in split_raw.iterdir() if p.is_dir()]
 
-    for patient_path in tqdm(patients, desc=f"Processing split '{split_name}'"):
+    for patient_path in tqdm(patients, desc=f"Processing split '{split_name}'", leave=False):
         try:
             process_patient(
                 patient_path=patient_path,
@@ -205,4 +205,5 @@ def prepare_dataset(raw_dir: str, processed_dir: str) -> None:
             )
         except Exception as e:
             raise RuntimeError(f"[ERROR] Failed to process split '{split}'.\n{e}")
+
 

@@ -13,7 +13,7 @@ model:
   activation:
     encoder: relu
     decoder: relu
-    output: sigmoid
+    output: softmax
 
   dropout:
     enabled: true
@@ -23,16 +23,17 @@ model:
 # LOSS (zgodnie z build_loss())
 # ====================================
 loss:
-  type: "dice"        # choices: dice, dice_bce
-  dice_weight: 0.7
-  bce_weight: 0.3
+  type: combined
+  gamma: 2.0
+  dice_weight: 0.5
+  focal_weight: 0.5
 
 # ====================================
 # METRICS
 # ====================================
 metrics:
-  - "dice_score_multiclass"
-  - "iou_score_multiclass"
+  - "dice_score"
+  - "iou_score"
 
 # ====================================
 # OPTIMIZER

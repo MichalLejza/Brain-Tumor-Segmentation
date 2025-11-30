@@ -6,21 +6,14 @@ from tqdm import tqdm
 
 
 def analyze_dataset(root_dir: Path):
-    """
-    Analizuje wszystkie slice'y i maski i zwraca statystyki:
-    - ile slice'ów jest pustych (brak mózgu)
-    - ile slice'ów ma mózg bez guza
-    - ile slice'ów pokazuje guz
-    """
-
     splits = ["training", "validation", "testing"]
 
-    total_slices = 0
-    empty_slices = 0
-    brain_no_tumor = 0
-    tumor_slices = 0
-
     for split in splits:
+        total_slices = 0
+        empty_slices = 0
+        brain_no_tumor = 0
+        tumor_slices = 0
+
         split_path = root_dir / split
         if not split_path.exists():
             print(f"[WARNING] Split '{split}' nie istnieje — pomijam.")
@@ -61,27 +54,18 @@ def analyze_dataset(root_dir: Path):
                 else:
                     brain_no_tumor += 1
 
-    # ========= WYNIKI =========
-    print("\n===== 📊 STATYSTYKI GLOBALNE =====")
-    print(f"Łączna liczba slice'ów: {total_slices:,}")
-    print(f"Puste slice'y (bez mózgu): {empty_slices:,}  ({empty_slices / total_slices * 100:.2f}%)")
-    print(f"Slice'y z mózgiem BEZ guza: {brain_no_tumor:,}  ({brain_no_tumor / total_slices * 100:.2f}%)")
-    print(f"Slice'y Z guzem: {tumor_slices:,}  ({tumor_slices / total_slices * 100:.2f}%)")
+        print("\n===== 📊 STATYSTYKI GLOBALNE =====")
+        print(f"Łączna liczba slice'ów: {total_slices:,}")
+        print(f"Puste slice'y (bez mózgu): {empty_slices:,}  ({empty_slices / total_slices * 100:.2f}%)")
+        print(f"Slice'y z mózgiem BEZ guza: {brain_no_tumor:,}  ({brain_no_tumor / total_slices * 100:.2f}%)")
+        print(f"Slice'y Z guzem: {tumor_slices:,}  ({tumor_slices / total_slices * 100:.2f}%)")
 
 
 def analyze_brain_fraction_without_tumor(root_dir: Path):
-    """
-    Analizuje slice'y, na których jest mózg, ale nie ma guza.
-    Zlicza, ile slice'ów ma brain_fraction w przedziałach 0–5%, 5–10%, ..., 45–50%.
-
-    Args:
-        root_dir (Path): katalog nadrzędny dla splitów (train/val/test)
-    """
-
     splits = ["training", "testing"]
 
     # Przedziały: 0–5, 5–10, ..., 45–50 → 10 przedziałów
-    bins = [(i, i+5) for i in range(0, 50, 5)]
+    bins = [(i, i+5) for i in range(0, 100, 5)]
     bin_counts = {f"{low}-{high}%": 0 for low, high in bins}
 
     total_checked = 0

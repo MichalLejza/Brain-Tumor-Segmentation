@@ -77,17 +77,12 @@ class Normalize:
         for c in range(C):
 
             channel = img[c]
-
-            # ===== 1) percentile clipping =====
-            # flatten channel
             flat = channel.view(-1)
 
             vmin = torch.quantile(flat, self.p_min / 100)
             vmax = torch.quantile(flat, self.p_max / 100)
 
             channel = torch.clamp(channel, vmin, vmax)
-
-            # ===== 2) z-score =====
             mean = channel.mean()
             std = channel.std()
 

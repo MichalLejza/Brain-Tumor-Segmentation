@@ -1,6 +1,5 @@
 import torch
 from torch import nn
-from torch.cuda.amp import autocast
 from tqdm import tqdm
 
 
@@ -44,6 +43,7 @@ class Trainer:
         metrics_sum = {name: 0.0 for name in self.metrics}
         total_batches = len(data_loader)
 
+        index: int = 1.0
         pbar = tqdm(data_loader, desc="Training", leave=False)
         for images, masks in pbar:
             images = images.to(self.device)
@@ -51,25 +51,9 @@ class Trainer:
 
             self.optimizer.zero_grad()
 
-            with autocast(enabled=self.mixed_precision):
+            with torch.amp.autocast("cuda", enabled=self.mixed_precision):
                 outputs = self.model(images)
                 loss = self.loss_function(outputs, masks)
-
-            if torch.isnan(loss) or torch.isinf(loss):
-                print("\n====================== ERROR: NaN/Inf LOSS DETECTED ======================")
-                print(f"Images min/max: {images.min().item()} / {images.max().item()}")
-                print(f"Masks unique: {torch.unique(masks)}")
-                print(f"Outputs min/max: {outputs.min().item()} / {outputs.max().item()}")
-
-                print("Checking for NaN/Inf in images:", torch.isnan(images).any().item(),
-                      torch.isinf(images).any().item())
-                print("Checking for NaN/Inf in masks:", torch.isnan(masks).any().item(),
-                      torch.isinf(masks).any().item())
-                print("Checking for NaN/Inf in outputs:", torch.isnan(outputs).any().item(),
-                      torch.isinf(outputs).any().item())
-
-                print("==========================================================================\n")
-                raise ValueError("NaN/Inf detected in LOSS. Stopping training.")
 
             self.scaler.scale(loss).backward()
             self.scaler.step(self.optimizer)
@@ -79,12 +63,10 @@ class Trainer:
 
             with torch.no_grad():
                 for name, metric_function in self.metrics.items():
-                    if "multiclass" in name:
-                        metric_value = metric_function(outputs, masks, num_classes=outputs.size(1))
-                    else:
-                        metric_value = metric_function(outputs, masks)
+                    metric_value = metric_function(outputs, masks, num_classes=outputs.size(1))
                     metrics_sum[name] += metric_value.item()
-            pbar.set_postfix({"loss": loss.item()})
+            pbar.set_postfix({"loss": running_loss / index})
+            index += 1.0
 
 
         epoch_loss = running_loss / total_batches
@@ -103,16 +85,13 @@ class Trainer:
                 images = images.to(self.device)
                 masks = masks.to(self.device)
 
-                with autocast(enabled=self.mixed_precision):
+                with torch.amp.autocast("cuda", enabled=self.mixed_precision):
                     outputs = self.model(images)
                     loss = self.loss_function(outputs, masks)
                 running_loss += loss.item()
 
                 for name, metric_function in self.metrics.items():
-                    if "multiclass" in name:
-                        metric_value = metric_function(outputs, masks, num_classes=outputs.size(1))
-                    else:
-                        metric_value = metric_function(outputs, masks)
+                    metric_value = metric_function(outputs, masks, num_classes=outputs.size(1))
                     metrics_sum[name] += metric_value.item()
         epoch_loss = running_loss / total_batches
         epoch_metrics = {name: value / total_batches for name, value in metrics_sum.items()}
@@ -158,29 +137,18 @@ class Trainer:
         print("\nTraining complete.")
         print(f"Best validation metric: {self.best_val_score:.4f}")
 
-    def run_inference(self,
-                      image: torch.Tensor,
-                      threshold: float = 0.5) -> torch.Tensor:
+    def run_inference(self, image: torch.Tensor) -> torch.Tensor:
 
         self.model.eval()
 
-        # Ensure input has shape (1, C, H, W)
         if image.ndim == 3:
             image = image.unsqueeze(0)
 
         image = image.to(self.device)
 
         with torch.no_grad():
-            with autocast(enabled=self.mixed_precision):
+            with torch.amp.autocast("cuda", enabled=self.mixed_precision):
                 logits = self.model(image)
 
-        # BINARY SEGMENTATION — 1 output channel
-        if logits.size(1) == 1:
-            probs = torch.sigmoid(logits)
-            pred = (probs > threshold).float()
-            return pred.squeeze().cpu()
-
-        # MULTICLASS — output shape: (B, C, H, W)
-        else:
-            preds = torch.argmax(logits, dim=1)   # (B, H, W)
-            return preds.squeeze().cpu()
+        preds = torch.argmax(logits, dim=1)
+        return preds.squeeze().cpu()

@@ -5,8 +5,8 @@ from torch import nn
 
 from src.dataset_handler.datahandler import DataHandler
 from src.model.core.model import UNet
-from src.model.training.losses import DiceLoss, DiceBCELoss
-from src.model.training.metrics import get_metric
+from src.model.functional.losses import CombinedLoss
+from src.model.functional.metrics import get_metric
 
 
 def build_model(config: dict) -> nn.Module:
@@ -18,24 +18,19 @@ def build_model(config: dict) -> nn.Module:
         decoder_channels=config["decoder_channels"],
         activation_encoder=config["activation"]["encoder"],
         activation_decoder=config["activation"]["decoder"],
-        output_activation=config["activation"]["output"],
         dropout_enabled=config["dropout"]["enabled"],
         dropout=config["dropout"]["rate"],
         initializer=config["initializer"],
     )
 
 def build_loss(config: dict) -> nn.Module:
-    loss_type: str = config.get("type", "dice").lower()
+    loss_type: str = config.get("type", "combined").lower()
 
-    if loss_type == "dice":
-        return DiceLoss()
-    elif loss_type == "dice_bce":
-        dice_weight = config.get("dice_weight", 0.7)
-        bce_weight = config.get("bce_weight", 0.3)
-        return DiceBCELoss(
-            alpha=dice_weight,
-            beta=bce_weight,
-        )
+    if loss_type == "combined":
+        return CombinedLoss(gamma=config["gamma"],
+                            dice_weight=config["dice_weight"],
+                            focal_weight=config["focal_weight"]
+                            )
     else:
         raise ValueError(f"Unknown loss type: {loss_type}")
 

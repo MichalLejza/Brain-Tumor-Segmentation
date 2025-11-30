@@ -1,7 +1,8 @@
+
 import os
 import numpy as np
 
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from tqdm import tqdm
@@ -9,41 +10,157 @@ from tqdm import tqdm
 from src.utils.image_utils import load_dataset_config
 
 
+def analyze_classes_per_split(dataset_root):
+    splits = ["training", "validation", "testing"]
+    result = {}
+
+    for split in splits:
+        split_path = os.path.join(dataset_root, split)
+        classes = set()
+
+        for patient in os.listdir(split_path):
+            patient_dir = os.path.join(split_path, patient)
+
+            mask_files = sorted(
+                f for f in os.listdir(patient_dir) if f.startswith("mask_") and f.endswith(".npy")
+            )
+
+            for mf in mask_files:
+                mask = np.load(os.path.join(patient_dir, mf))
+                classes.update(np.unique(mask).tolist())
+
+        result[split] = classes
+
+        print(f"\n===== {split.upper()} =====")
+        print(f"Występujące klasy: {sorted(classes)}")
+
+
+def count_mask_types(root_dir: Path):
+    splits = ["training", "testing"]
+
+    for split in splits:
+        total_slices = 0
+        empty_slices = 0
+        brain_no_tumor = 0
+        tumor_slices = 0
+
+        split_path = root_dir / split
+        if not split_path.exists():
+            print(f"[WARNING] Split '{split}' nie istnieje — pomijam.")
+            continue
+
+        print(f"\n🔍 Analiza splitu: {split.upper()}")
+        patients = [p for p in split_path.iterdir() if p.is_dir()]
+
+        for patient_dir in tqdm(patients, desc=f"Processing {split}"):
+            mask_files = sorted(patient_dir.glob("mask_*.npy"))
+
+            for mask_file in mask_files:
+                slice_idx = mask_file.stem.split("_")[1]
+                slice_file = patient_dir / f"slice_{slice_idx}.npy"
+
+                if not slice_file.exists():
+                    print(f"[ERROR] Brakuje slice'a dla maski: {mask_file}")
+                    continue
+
+                mask = np.load(mask_file)
+                image = np.load(slice_file)
+
+                total_slices += 1
+
+                brain_mask = np.any(image > 0, axis=0)  # (H, W)
+                brain_fraction = brain_mask.mean()
+
+                if brain_fraction == 0:
+                    empty_slices += 1
+                    continue
+
+                tumor_fraction = (mask > 0).mean()
+
+                if tumor_fraction > 0:
+                    tumor_slices += 1
+                else:
+                    brain_no_tumor += 1
+
+        print(f"\n===== {split} =====")
+        print(f"Łączna liczba slice'ów: {total_slices:,}")
+        print(f"Puste slice'y (bez mózgu): {empty_slices:,}  ({empty_slices / total_slices * 100:.2f}%)")
+        print(f"Slice'y z mózgiem BEZ guza: {brain_no_tumor:,}  ({brain_no_tumor / total_slices * 100:.2f}%)")
+        print(f"Slice'y Z guzem: {tumor_slices:,}  ({tumor_slices / total_slices * 100:.2f}%)")
+
+
+def brain_occupancy_histogram(root_dir: Path):
+    splits = ["training", "testing"]
+
+    bins = [(i, i + 5) for i in range(0, 100, 5)]
+
+    for split in splits:
+        bin_counts = {f"{low}-{high}%": 0 for low, high in bins}
+
+        total_checked = 0
+
+        split_path = root_dir / split
+        if not split_path.exists():
+            print(f"[WARNING] Split '{split}' nie istnieje – pomijam.")
+            continue
+
+        patients = [p for p in split_path.iterdir() if p.is_dir()]
+
+        for patient_dir in tqdm(patients, desc=f"Processing {split}"):
+            mask_files = sorted(patient_dir.glob("mask_*.npy"))
+
+            for mask_file in mask_files:
+                idx = mask_file.stem.split("_")[1]
+                slice_file = patient_dir / f"slice_{idx}.npy"
+
+                if not slice_file.exists():
+                    print(f"[ERROR] Brakuje slice'a: {slice_file}")
+                    continue
+
+                mask = np.load(mask_file)
+                image = np.load(slice_file)
+
+                # 1. Czy jest mózg?
+                brain_mask = np.any(image > 0, axis=0)  # (H, W)
+                brain_fraction = brain_mask.mean()
+
+                if brain_fraction == 0:
+                    continue  # brak mózgu → nas nie interesuje
+
+                # 2. Czy jest guz?
+                tumor_fraction = (mask > 0).mean()
+                if tumor_fraction > 0:
+                    continue  # slice z guzem → pomijamy
+
+                # Slice z mózgiem, bez guza — analizujemy
+                total_checked += 1
+
+                # 3. Przypisanie do przedziału
+                percent = brain_fraction * 100  # 0–100
+
+                for low, high in bins:
+                    if low <= percent < high:
+                        bin_counts[f"{low}-{high}%"] += 1
+                        break
+
+        print(f"\n===== {split} =====")
+        print(f"Przeanalizowanych slice'ów: {total_checked:,}\n")
+
+        for k, v in bin_counts.items():
+            print(f"Brain {k:>7}: {v:,}  ({(v / total_checked * 100 if total_checked else 0):.2f}%)")
+
+
 def get_split_sizes(raw_dir: Path) -> None:
-    """
-    Analizuje strukturę danych w folderze RAW i zwraca statystyki dla każdego splitu (train/val/test).
-    Zakłada strukturę:
-        raw_dir/
-            train/
-            val/
-            test/
-
-    Zwraca słownik w formacie:
-    {
-        "train": {
-            "patients": int,
-            "slices": int,
-            "masks": int
-        },
-        "val": {...},
-        "test": {...}
-    }
-
-    :param raw_dir: Path do folderu RAW (zawiera train/val/test)
-    :return: słownik statystyk
-    """
-
     if not raw_dir.exists():
         raise FileNotFoundError(f"RAW directory not found: {raw_dir}")
 
-    splits = ["training", "validation", "testing"]
+    splits = ["training", "testing"]
     results: dict[str, dict] = {}
 
     for split in splits:
         split_path = raw_dir / split
 
         if not split_path.exists():
-            # Jeśli split nie istnieje — wpisz zera
             results[split] = {"patients": 0, "slices": 0, "masks": 0}
             continue
 
@@ -53,7 +170,6 @@ def get_split_sizes(raw_dir: Path) -> None:
         mask_count = 0
 
         for patient_path in patient_dirs:
-            # wszystkie slice_XXX.npy
             slice_files = list(patient_path.glob("slice_*.npy"))
             mask_files = list(patient_path.glob("mask_*.npy"))
 
@@ -75,37 +191,28 @@ def get_split_sizes(raw_dir: Path) -> None:
 
 
 def get_global_mask_value_distribution(processed_data_dir: Path):
-    """
-      Przechodzi przez wszystkie maski w datasetcie (train/val/test)
-      i wypisuje globalną dystrybucję wartości w maskach segmentacyjnych.
-
-      :param processed_data_dir: główny folder processed/ zawierający train/val/test
-      """
-
     if not processed_data_dir.exists():
         raise FileNotFoundError(f"Processed data directory not found: {processed_data_dir}")
 
     splits = ["training", "validation", "testing"]
-    global_counts = {}  # np. {0: 1231232, 1: 23423, 2: 1234 ...}
     total_masks = 0
 
     print(f"🔍 Szukam masek w: {processed_data_dir}\n")
 
     for split in splits:
+        global_counts = {}
         split_dir = processed_data_dir / split
         if not split_dir.exists():
-            print(f"⚠️ Split '{split}' nie istnieje — pomijam.\n")
+            print(f"Split '{split}' nie istnieje — pomijam.\n")
             continue
 
-        # znajdź wszystkie maski mask_XXX.npy
         mask_files = list(split_dir.rglob("mask_*.npy"))
         total_masks += len(mask_files)
 
-        print(f"📁 Split '{split}': znaleziono {len(mask_files)} masek")
+        print(f"Split '{split}': znaleziono {len(mask_files)} masek")
         for mask_path in tqdm(mask_files, desc=f"Processing {split}", leave=False):
             mask = np.load(mask_path)
 
-            # bezpieczeństwo numeryczne
             if not np.isfinite(mask).all():
                 print(f"⚠️ Ostrzeżenie: NaN/Inf w masce: {mask_path}")
                 continue
@@ -117,53 +224,13 @@ def get_global_mask_value_distribution(processed_data_dir: Path):
                 if u not in global_counts:
                     global_counts[u] = 0
                 global_counts[u] += int(c)
+        total_pixels = sum(global_counts.values())
+        for val in sorted(global_counts.keys()):
+            count = global_counts[val]
+            percent = (count / total_pixels) * 100
+            print(f"Wartość {val}: {count:,} pikseli  ({percent:.2f}%)")
+        print("\n===============================================\n")
 
-    print("\n===== 📊 GLOBAL DISTRIBUTION OF MASK VALUES =====")
-    print(f"Przeanalizowano masek: {total_masks}\n")
-
-    if not global_counts:
-        print("Brak masek lub brak wartości do analizy.")
-        return
-
-    # ładne wypisanie posortowane po klasach
-    total_pixels = sum(global_counts.values())
-
-    for val in sorted(global_counts.keys()):
-        count = global_counts[val]
-        percent = (count / total_pixels) * 100
-        print(f"Wartość {val}: {count:,} pikseli  ({percent:.2f}%)")
-
-    print("\n===============================================\n")
-
-def compute_mask_class_percentages(processed_data_dir: Path):
-    pass
-
-def compute_slice_types_statistics(processed_data_dir: Path):
-    pass
-
-def get_global_intensity_stats(processed_data_dir: Path):
-    pass
-
-def compute_modalities_intensity_stats(processed_data_dir: Path):
-    pass
-
-def compute_brain_fraction(slice_image: np.ndarray, mask: np.ndarray):
-    pass
-
-def compute_tumor_fraction(mask: np.ndarray):
-    pass
-
-def analyze_brain_fraction_distribution(processed_data_dir: Path):
-    pass
-
-def analyze_tumor_fraction_distribution(processed_data_dir: Path):
-    pass
-
-def count_patients_in_splits(raw_dir: Path):
-    pass
-
-def get_modalities_presence(patient_path: Path):
-    pass
 
 
 def generate_slices_report() -> None:
@@ -229,30 +296,9 @@ def generate_shape_report() -> None:
         else:
             print("\nMaski: brak w tym splitcie")
 
-
-from pathlib import Path
-import numpy as np
-from tqdm import tqdm
-from collections import defaultdict
-
 def analyze_mask_value_combinations(processed_data_dir: Path):
-    """
-    Analizuje wszystkie maski mask_XXX.npy i sprawdza,
-    jakie kombinacje klas (unikalne wartości) występują
-    w pojedynczych maskach.
-
-    Przykład wyniku:
-        Kombinacja (0, 2): 158,329 slajdów
-        Kombinacja (0, 1, 4): 4,392 slajdów
-        Kombinacja (0,): 120,393 slajdów
-
-    :param processed_data_dir: główny folder processed (train/val/test)
-    """
-
     if not processed_data_dir.exists():
         raise FileNotFoundError(f"Processed directory not found: {processed_data_dir}")
-
-    print(f"🔍 Analizuję maski w: {processed_data_dir}\n")
 
     splits = ["training", "validation", "testing"]
 
@@ -267,7 +313,7 @@ def analyze_mask_value_combinations(processed_data_dir: Path):
         mask_files = list(split_dir.rglob("mask_*.npy"))
         total_masks += len(mask_files)
 
-        print(f"📁 Split '{split}': {len(mask_files)} masek")
+        print(f"Split '{split}': {len(mask_files)} masek")
         for mask_path in tqdm(mask_files, desc=f"Processing {split}", leave=False):
             mask = np.load(mask_path)
 
@@ -290,9 +336,3 @@ def analyze_mask_value_combinations(processed_data_dir: Path):
         print(f"Kombinacja {combo}: {count:,} slajdów")
 
     print("\n=========================================\n")
-
-
-if __name__ == '__main__':
-    dataset_config = load_dataset_config()
-    processed_dir: Path = Path(dataset_config['data']['processed']['processed_dir'])
-    analyze_mask_value_combinations(processed_dir)

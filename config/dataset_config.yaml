@@ -20,7 +20,7 @@ data:
 
 
 dataset_percent:
-  train: 0.2
+  train: 0.75
   val: 0.1
   test: 1.0
 
@@ -84,7 +84,7 @@ loader:
   test:
     batch_size: 1
     shuffle: false
-    num_workers: 1
+    num_workers: 10
     pin_memory: true
     persistent_workers: false
     prefetch_factor: 2

@@ -1,3 +1,5 @@
+scipy
+kornia
 packaging
 pytest
 # --- Core ML dependencies ---
