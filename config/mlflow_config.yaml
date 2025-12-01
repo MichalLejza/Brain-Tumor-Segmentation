@@ -1,0 +1,104 @@
+# =====================================================================
+# MLflow Server Configuration
+# =====================================================================
+
+# Where MLflow stores all experiments and runs
+tracking_uri: "/home/michal/PycharmProjects/PracaInzynierska/server/data/mlruns"
+
+# Where MLflow stores artifacts (models, plots, weights, etc.)
+artifact_root: "/home/michal/PycharmProjects/PracaInzynierska/server/data/artifacts"
+
+# MLflow server settings
+server:
+  host: "127.0.0.1"
+  port: 5000
+  workers: 1                  # For gunicorn, if used
+  enable_ui: true            # Whether to enable MLflow UI
+
+# =====================================================================
+# Experiment & Run Naming
+# =====================================================================
+
+experiment:
+  base_name: "TEST"         # Folder name prefix
+  append_timestamp: false              # e.g. U-Net-Training-2025-01-19_12-30-10
+  auto_create: true                   # Create new experiment automatically if missing
+
+run:
+  auto_name: true                     # Automatically name run
+  name_format: "{model_name}-run-{timestamp}"
+  add_tags:
+    model_type: "UNet"
+    project: "Segmentation"
+    author: "Michał"
+
+# =====================================================================
+# Logging Settings
+# =====================================================================
+
+logging:
+  log_params: true                    # Log model/training parameters
+  log_metrics: true                   # Log metrics for each epoch
+  log_artifacts: true                 # Log artifacts (plots, images, configs)
+  log_system_info: true               # GPU, CUDA, RAM, environment
+
+# What metrics to log per epoch
+metrics:
+  train:
+    - loss
+    - dice_score
+    - iou_score
+  val:
+    - loss
+    - dice_score
+    - iou_score
+    - specificity
+    - recall
+    - hd95
+
+# Control how often metrics are logged
+metric_frequency:
+  steps: 1                             # Log every epoch (1 = each)
+
+# =====================================================================
+# Weight Logging
+# =====================================================================
+
+weights:
+  enabled: true
+  log_each_epoch: true
+  file_format: "epoch_{epoch}.pth"
+  save_best_only: true                # If true → only lowest val loss logged
+  best_metric: "val_loss"             # Metric used to determine "best"
+  use_symlink_latest: true            # e.g. best.pth → symlink to best epoch
+
+# =====================================================================
+# Model & Training Configuration Logging
+# =====================================================================
+
+model_logging:
+  log_architecture: true              # Log model summary as txt
+  log_source_code: true               # Save source .py files
+  log_config_file: true               # Save this yaml inside the run folder
+
+training:
+  log_augmentation_settings: true     # Log augmentation config
+  log_optimizer_settings: true        # LR, weight decay, type
+  log_scheduler_settings: true        # LR scheduling config
+
+# =====================================================================
+# Artifacts
+# =====================================================================
+
+artifacts:
+  save_plots: true                    # Save learning curves automatically
+  save_prediction_examples: true      # Save example outputs after validation
+  save_confusion_matrix: false        # For classification tasks
+  save_tensorboard_logs: false
+
+# Folder structure under the run directory
+artifact_structure:
+  weights_dir: "weights"
+  plots_dir: "plots"
+  samples_dir: "samples"
+  logs_dir: "logs"

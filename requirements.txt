@@ -1,3 +1,5 @@
+psutil
+mlflow-skinny
 scipy
 kornia
 packaging
