@@ -3,12 +3,8 @@ import torch.nn as nn
 
 
 class ConvBlock(nn.Module):
-    def __init__(self,
-                 in_channels: int,
-                 out_channels: int,
-                 activation: str = 'relu',
-                 normalization: str = 'batch',
-                 dropout: float = 0.0,):
+    def __init__(self, in_channels: int, out_channels: int, activation: str = 'relu', normalization: str = 'batch',
+                 dropout: float = 0.0) -> None:
         """
 
         :param in_channels:
@@ -18,26 +14,22 @@ class ConvBlock(nn.Module):
         :param dropout:
         """
         super().__init__()
+        self.in_channels = in_channels
+        self.out_channels = out_channels
+        self.activation = activation
+        self.normalization = normalization
+        self.dropout = dropout
 
         layers: list[nn.Module] = []
+        layers.append(nn.Conv2d(in_channels=in_channels, out_channels=out_channels, kernel_size=3, padding=1, bias=False))
 
-        layers.append(nn.Conv2d(in_channels=in_channels,
-                                out_channels=out_channels,
-                                kernel_size=3,
-                                padding=1,
-                                bias=False))
         if normalization == 'batch':
             layers.append(nn.BatchNorm2d(out_channels))
         elif normalization == 'instance':
             layers.append(nn.InstanceNorm2d(out_channels))
 
         layers.append(self._get_activation(activation))
-
-        layers.append(nn.Conv2d(in_channels=out_channels,
-                                out_channels=out_channels,
-                                kernel_size=3,
-                                padding=1,
-                                bias=False))
+        layers.append(nn.Conv2d(in_channels=out_channels, out_channels=out_channels, kernel_size=3, padding=1, bias=False))
 
         if normalization == 'batch':
             layers.append(nn.BatchNorm2d(out_channels))
@@ -65,13 +57,15 @@ class ConvBlock(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.block(x)
 
+    def __repr__(self) -> str:
+        return (f"ConvBlock(in_channels: {self.in_channels}, out_channels: {self.out_channels}, kernel_size: 3, "
+                f"activation: {self.activation}, normalization: {self.normalization}, dropout: {self.dropout})"
+                f"\n\t  ConvBlock(in_channels: {self.out_channels}, out_channels: {self.out_channels}, kernel_size: 3, "
+                f"activation: {self.activation}, normalization: {self.normalization}, dropout: {self.dropout})")
+
 
 class DownBlock(nn.Module):
-    def __init__(self,
-                 in_channels: int,
-                 out_channels: int,
-                 activation: str = 'relu',
-                 normalization: str = 'batch',
+    def __init__(self, in_channels: int, out_channels: int, activation: str = 'relu', normalization: str = 'batch',
                  dropout: float = 0.0):
         """
 
@@ -83,26 +77,25 @@ class DownBlock(nn.Module):
         """
 
         super().__init__()
-        self.conv_block = ConvBlock(in_channels,
-                                    out_channels,
-                                    activation,
-                                    normalization,
-                                    dropout)
-        self.pool = nn.MaxPool2d(kernel_size=2,
-                                 stride=2)
+        self.in_channels = in_channels
+        self.out_channels = out_channels
+        self.activation = activation
+        self.normalization = normalization
+        self.dropout = dropout
+        self.conv_block = ConvBlock(in_channels, out_channels, activation, normalization,dropout)
+        self.pool = nn.MaxPool2d(kernel_size=2, stride=2)
 
     def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         skip = self.conv_block(x)
         down = self.pool(skip)
         return skip, down
 
+    def __repr__(self) -> str:
+        return f"{self.conv_block}\n\t  MaxPool2d(kernel_size: 2, stride: 2)"
+
 
 class UpBlock(nn.Module):
-    def __init__(self,
-                 in_channels: int,
-                 out_channels: int,
-                 activation: str = 'relu',
-                 normalization: str = 'batch',
+    def __init__(self, in_channels: int, out_channels: int, activation: str = 'relu', normalization: str = 'batch',
                  dropout: float = 0.0):
         """
 
@@ -114,20 +107,14 @@ class UpBlock(nn.Module):
         """
 
         super().__init__()
-        self.upconv = nn.ConvTranspose2d(in_channels,
-                                         out_channels,
-                                         kernel_size=2,
-                                         stride=2)
-        self.conv_block_with_skip = ConvBlock(out_channels * 2,
-                                              out_channels,
-                                              activation,
-                                              normalization,
-                                              dropout)
-        self.conv_block_without_skip = ConvBlock(out_channels,
-                                                 out_channels,
-                                                 activation,
-                                                 normalization,
-                                                 dropout)
+        self.in_channels = in_channels
+        self.out_channels = out_channels
+        self.activation = activation
+        self.normalization = normalization
+        self.dropout = dropout
+        self.upconv = nn.ConvTranspose2d(in_channels, out_channels, kernel_size=2, stride=2)
+        self.conv_block_with_skip = ConvBlock(out_channels * 2, out_channels, activation, normalization, dropout)
+        self.conv_block_without_skip = ConvBlock(out_channels, out_channels, activation, normalization, dropout)
 
     def forward(self, x: torch.Tensor, skip: torch.Tensor=None) -> torch.Tensor:
         x = self.upconv(x)
@@ -140,14 +127,15 @@ class UpBlock(nn.Module):
             return self.conv_block_with_skip(x)
         return self.conv_block_without_skip(x)
 
+    def __repr__(self) -> str:
+        return (f"ConvTranspose2d(in_channels:{self.in_channels}, "
+                f"out_channels: {self.out_channels}, kernel_size: 2, stride: 2)"
+                f"\n\t  {self.conv_block_with_skip}")
+
 
 class MiddleBlock(nn.Module):
 
-    def __init__(self,
-                 in_channels: int,
-                 out_channels: int,
-                 activation: str = 'relu',
-                 normalization: str = 'batch',
+    def __init__(self, in_channels: int, out_channels: int, activation: str = 'relu', normalization: str = 'batch',
                  dropout: float = 0.0):
         """
 
@@ -159,11 +147,17 @@ class MiddleBlock(nn.Module):
         """
 
         super().__init__()
-        self.conv_block = ConvBlock(in_channels,
-                                    out_channels,
-                                    activation,
-                                    normalization,
-                                    dropout)
+        self.in_channels = in_channels
+        self.out_channels = out_channels
+        self.activation = activation
+        self.normalization = normalization
+        self.dropout = dropout
+        self.conv_block = ConvBlock(in_channels, out_channels, activation, normalization, dropout)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.conv_block(x)
+
+    def __repr__(self) -> str:
+        return (f"\nMiddleBlock(\n"
+                f"  [1] {self.conv_block}"
+                f"\n)")

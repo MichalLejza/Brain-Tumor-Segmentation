@@ -1,6 +1,6 @@
-from src.model.training.builders import *
-from src.model.training.trainer import Trainer
-from src.utils.image_utils import load_dataset_config, load_model_config
+from src.training.trainer import Trainer
+from src.training.builders import *
+from src.utils.image_utils import load_model_config
 
 
 if __name__ == '__main__':

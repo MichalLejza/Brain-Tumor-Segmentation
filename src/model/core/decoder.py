@@ -4,11 +4,7 @@ from .blocks import UpBlock
 
 
 class Decoder(nn.Module):
-    def __init__(self,
-                 channels: list[int],
-                 activation: str = 'relu',
-                 normalization: str = 'batch',
-                 dropout: float = 0.0,
+    def __init__(self, channels: list[int], activation: str = 'relu', normalization: str = 'batch', dropout: float = 0.0,
                  use_skip_connections: bool = True):
         """
 
@@ -25,13 +21,8 @@ class Decoder(nn.Module):
         print()
         for i in range(len(channels) - 1):
             layers.append(
-                UpBlock(
-                    in_channels=channels[i],
-                    out_channels=channels[i + 1],
-                    activation=activation,
-                    normalization=normalization,
-                    dropout=dropout,
-                )
+                UpBlock(in_channels=channels[i], out_channels=channels[i + 1], activation=activation,
+                    normalization=normalization, dropout=dropout)
             )
         self.blocks = nn.ModuleList(layers)
 
@@ -43,8 +34,8 @@ class Decoder(nn.Module):
         return x
 
     def __repr__(self):
-        info = f'{self.__class__.__name__}(\n'
+        info = [f"\n{self.__class__.__name__}("]
         for i, block in enumerate(self.blocks):
-            info += f'{i + 1}: '
-            info += f'{block}\n'
-        return info
+            info.append(f"  [{i}] {block}")
+        info.append(")")
+        return "\n".join(info)

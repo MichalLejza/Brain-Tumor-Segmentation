@@ -1,6 +1,5 @@
 # ====================================
 # MODEL
-# ====================================
 model:
   input_channels: 4
   output_channels: 5
@@ -9,28 +8,25 @@ model:
   decoder_channels: [512, 256, 128, 64]
   use_skip_connections: true
   initializer: he
-
+  normalization: batch
   activation:
     encoder: relu
     decoder: relu
     output: softmax
-
   dropout:
     enabled: true
     rate: 0.1
 
 # ====================================
-# LOSS (zgodnie z build_loss())
-# ====================================
+# LOSS
 loss:
   type: combined
   gamma: 2.0
-  dice_weight: 0.5
-  focal_weight: 0.5
+  dice_weight: 0.6
+  focal_weight: 0.4
 
 # ====================================
 # METRICS
-# ====================================
 metrics:
   - "dice_score"
   - "iou_score"

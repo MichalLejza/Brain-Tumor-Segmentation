@@ -10,8 +10,10 @@ class GeneralizedDiceLoss(nn.Module):
 
     def forward(self, pred, target):
         """
-        pred: (B, C, H, W) logits
-        target: (B, H, W) integer labels
+
+        :param pred:
+        :param target:
+        :return:
         """
         num_classes = pred.shape[1]
 
