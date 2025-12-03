@@ -16,7 +16,6 @@ class UNet(nn.Module):
                  activation_encoder: str = 'relu',
                  activation_decoder: str = 'relu',
                  normalization: str = 'batch',
-                 dropout_enabled: bool = False,
                  dropout: float = 0.0,
                  use_skip_connections: bool = True,
                  initializer: str = 'he',
@@ -42,7 +41,6 @@ class UNet(nn.Module):
         :param activation_encoder: Activation function used in encoder blocks (relu, elu etc.)
         :param activation_decoder: Activation function used in decoder blocks (relu, elu etc.)
         :param normalization: Type of normalization applied in convolutional layers
-        :param dropout_enabled: Whether dropout should be enabled in decoder and encoder
         :param dropout: Dropout rate, applied only if dropout_enabled is true
         :param use_skip_connections: Whether to use skip connections between encoder and decoder
         :param initializer: Weight initialization strategy for convolutional layers
@@ -54,7 +52,7 @@ class UNet(nn.Module):
             out_channels=encoder_channels,
             activation=activation_encoder,
             normalization=normalization,
-            dropout=(dropout if dropout_enabled else 0.0),
+            dropout=dropout,
         )
 
         self.middle = MiddleBlock(
@@ -62,7 +60,7 @@ class UNet(nn.Module):
             out_channels=middle_channels,
             activation=activation_decoder,
             normalization=normalization,
-            dropout=(dropout if dropout_enabled else 0.0),
+            dropout=dropout,
         )
 
         decoder_channels_full: list[int] = [middle_channels] + list(decoder_channels)
@@ -70,7 +68,7 @@ class UNet(nn.Module):
             channels=decoder_channels_full,
             activation=activation_decoder,
             normalization=normalization,
-            dropout=(dropout if dropout_enabled else 0.0),
+            dropout=dropout,
             use_skip_connections=use_skip_connections,
         )
 
@@ -97,7 +95,6 @@ class UNet(nn.Module):
             activation_encoder=config.get('activation').get('encoder', 'relu'),
             activation_decoder=config.get('activation').get('decoder', 'relu'),
             normalization=config.get('normalization', 'batch'),
-            dropout_enabled=config.get('dropout').get('enabled', False),
             dropout=config.get('dropout').get('rate', 0.0),
             use_skip_connections=bool(config.get('use_skip_connections', True)),
             initializer=config.get('initializer', 'he'),

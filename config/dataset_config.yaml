@@ -1,56 +1,58 @@
-data:
-  raw:
-    raw_dir: '/home/michal/data/MRI/raw'
-    train_dir: '/home/michal/data/MRI/raw/training'
-    val_dir: '/home/michal/data/MRI/raw/validation'
-    test_dir: '/home/michal/data/MRI/raw/testing'
 
-  processed:
-    processed_dir: '/home/michal/data/MRI/processed'
-    train_dir: '/home/michal/data/MRI/processed/training'
-    val_dir: '/home/michal/data/MRI/processed/validation'
-    test_dir: '/home/michal/data/MRI/processed/testing'
+raw_paths:
+  raw_dir: '/home/michal/data/MRI/raw'
+  train_dir: '/home/michal/data/MRI/raw/training'
+  val_dir: '/home/michal/data/MRI/raw/validation'
+  test_dir: '/home/michal/data/MRI/raw/testing'
 
-  sample:
-    raw_dir: '/home/michal/PycharmProjects/PracaInzynierska/semantic_segmentation/data/raw'
-    processed_dir: '/home/michal/PycharmProjects/PracaInzynierska/semantic_segmentation/data/processed'
+processed_paths:
+  raw_dir: '/home/michal/data/MRI/processed'
+  train_dir: '/home/michal/data/MRI/processed/training'
+  val_dir: '/home/michal/data/MRI/processed/validation'
+  test_dir: '/home/michal/data/MRI/processed/testing'
+
+sample_paths:
+  raw_dir: '/home/michal/PycharmProjects/PracaInzynierska/semantic_segmentation/data/raw'
+  train_dir: '/home/michal/PycharmProjects/PracaInzynierska/semantic_segmentation/data/train'
+  val_dir: '/home/michal/PycharmProjects/PracaInzynierska/semantic_segmentation/data/val'
+  test_dir: '/home/michal/PycharmProjects/PracaInzynierska/semantic_segmentation/data/test'
 
 dataset_percent:
-  train: 0.1
+  train: 0.8
   val: 0.1
   test: 0.5
 
-transform:
-  train:
-    - name: ToTensor
-    - name: Resize
-      height: 224
-      width: 224
-    - name: RandomHorizontalFlip
-      p: 0.5
-    - name: RandomRotation
-      degrees: 15
-    - name: Normalize
-      mean: [ 0.5 ]
-      std: [ 0.5 ]
+train_transform:
+  - name: ToTensor
+  - name: Resize
+    height: 224
+    width: 224
+  - name: RandomHorizontalFlip
+    p: 0.5
+  - name: RandomRotation
+    degrees: 15
+  - name: Normalize
+    p_min: 0.5
+    p_max: 99.5
+    eps: 1e-8
 
-  val:
-    - name: ToTensor
-    - name: Resize
-      height: 224
-      width: 224
-    - name: Normalize
-      mean: [ 0.5 ]
-      std: [ 0.5 ]
+val_transform:
+  - name: ToTensor
+  - name: Resize
+    height: 224
+    width: 224
+  - name: Normalize
+    mean: [ 0.5 ]
+    std: [ 0.5 ]
 
-  test:
-    - name: ToTensor
-    - name: Resize
-      height: 224
-      width: 224
-    - name: Normalize
-      mean: [ 0.5 ]
-      std: [ 0.5 ]
+test_transform:
+  - name: ToTensor
+  - name: Resize
+    height: 224
+    width: 224
+  - name: Normalize
+    mean: [ 0.5 ]
+    std: [ 0.5 ]
 
 loader:
   train:

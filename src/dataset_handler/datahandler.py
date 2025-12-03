@@ -3,50 +3,61 @@ from torch.utils.data import DataLoader
 from src.dataset_handler.dataset import MedicalDataset
 from src.dataset_handler.dataset_indexer import DatasetIndexer
 from src.dataset_handler.transforms import Transforms
-from src.utils.image_utils import load_dataset_config
-
+from src.config_load.data_load import *
 
 class DataHandler:
     """
 
     """
-    def __init__(self):
-        self.dataset_config: dict = load_dataset_config()
-        self.indexer: DatasetIndexer = DatasetIndexer()
-        self.datasets: dict[str, MedicalDataset] = dict()
-        self.dataloaders: dict[str, DataLoader] = dict()
+    def __init__(self, paths: DataPaths, percent: DatasetPercent, loaders_config: DataLoaderConfig,
+                 transform_config: TransformsList, split: str):
+        self.paths: DataPaths = paths
+        self.percent: DatasetPercent = percent
+        self.loaders_config: DataLoaderConfig = loaders_config
+        self.split: str = split
+        self.transform_config: TransformsList = transform_config
 
-        self._init_datasets_and_loaders()
+        self.transform: Transforms = Transforms(transform_config=transform_config)
+        self.indexer: DatasetIndexer = self.build_indexer(split, paths, percent)
+        self.dataset: MedicalDataset = MedicalDataset(self.indexer.get_split(), self.transform)
+        self.data_loader: DataLoader = self.build_data_loader(self.loaders_config, self.dataset)
 
-    def _init_datasets_and_loaders(self):
-        """
+    def build_indexer(self, split: str, paths: DataPaths, percent: DatasetPercent) -> DatasetIndexer:
+        if split == "train":
+            return DatasetIndexer(path=paths.train_dir, percent=percent.train)
+        elif split == "val":
+            return DatasetIndexer(path=paths.val_dir, percent=percent.val)
+        elif split == "test":
+            return DatasetIndexer(path=paths.test_dir, percent=percent.test)
+        else:
+            raise NotImplementedError(f"Unknown split {split}")
 
-        :return:
-        """
-        for split in ['train', 'val', 'test']:
-            config: dict = self.dataset_config.get('loader').get(split)
-            samples: list[tuple[str, str | None]] = self.indexer.get_split(split)
-            transform: Transforms = Transforms(split=split)
-            dataset: MedicalDataset = MedicalDataset(samples=samples, transform=transform)
+    @staticmethod
+    def build_data_loader(loader_config, dataset: MedicalDataset) -> DataLoader:
+        return DataLoader(
+            dataset=dataset,
+            batch_size=loader_config.batch_size,
+            num_workers=loader_config.num_workers,
+            shuffle=loader_config.shuffle,
+            pin_memory=loader_config.pin_memory,
+            persistent_workers=loader_config.persistent_workers,
+            prefetch_factor=loader_config.prefetch_factor,
+            drop_last=loader_config.drop_last,
+        )
 
-            loader = DataLoader(
-                dataset=dataset,
-                batch_size=config.get('batch_size'),
-                num_workers=config.get('num_workers'),
-                shuffle=config.get('shuffle'),
-                pin_memory=config.get('pin_memory'),
-                persistent_workers=config.get('persistent_workers'),
-                prefetch_factor=config.get('prefetch_factor'),
-                drop_last=config.get('drop_last'),
-            )
+    def get_loader(self) -> DataLoader:
+        return self.data_loader
 
-            self.datasets[split] = dataset
-            self.dataloaders[split] = loader
-
-    def get_loader(self, split: str) -> DataLoader:
-        """
-
-        :param split:
-        :return:
-        """
-        return self.dataloaders[split]
+    def __repr__(self):
+        lines = ("DataHandler(\n"
+                 f"\tsplit: {self.split}\n"
+                 f"\tNumber of batches: {len(self.data_loader)}\n"
+                 f"\tBatch size: {self.loaders_config.batch_size}\n"
+                 f"\tShuffle: {self.loaders_config.shuffle}\n"
+                 f"\tPin memory: {self.loaders_config.pin_memory}\n"
+                 f"\tPrefetch factor: {self.loaders_config.prefetch_factor}\n"
+                 f"\tDrop last: {self.loaders_config.drop_last}\n)\n"
+                 f"{self.transform}"
+                 f"{self.indexer}"
+                 )
+        return lines

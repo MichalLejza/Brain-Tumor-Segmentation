@@ -1,4 +1,3 @@
-import os
 from pathlib import Path
 from dataclasses import dataclass
 import yaml
@@ -12,7 +11,7 @@ class Model:
     input_channels: int
     output_classes: int
     encoder_channels: list[int]
-    middle_channel: int
+    middle_channels: int
     decoder_channels: list[int]
     initializer: str
     normalization: str
@@ -25,7 +24,10 @@ class Activations:
 
 @dataclass
 class LossFunction:
-    pass
+    type: str
+    gamma: float
+    dice_weight: float
+    focal_weight: float
 
 @dataclass
 class Metrics:
@@ -33,16 +35,29 @@ class Metrics:
 
 @dataclass
 class Optimizer:
-    optimizer: str
+    type: str
     lr: float
     weight_decay: float
     betas: list[float]
     momentum: float
 
 @dataclass
+class Scheduler:
+    type: str
+    factor: float
+    patience: int
+    min_lr: float
+    step_size: int
+    t_max: int
+    gamma: int
+
+@dataclass
 class Training:
     epochs: int
     mixed_precision: bool
+    save_best_on: str
+    early_stopping: bool
+    early_stopping_patience: int
     device: str
 
 @dataclass
@@ -52,6 +67,7 @@ class TrainingConfig:
     loss: LossFunction
     metrics: Metrics
     optimizer: Optimizer
+    scheduler: Scheduler
     training: Training
 
 
@@ -60,7 +76,13 @@ def load_model_config() -> 'TrainingConfig':
         content = yaml.safe_load(f)
 
     config = TrainingConfig(
-
+        model=Model(**content.get('model')),
+        activations=Activations(**content.get('activation')),
+        loss=LossFunction(**content.get('loss')),
+        metrics=Metrics(content.get('metrics')),
+        optimizer=Optimizer(**content.get('optimizer')),
+        scheduler=Scheduler(**content.get('scheduler')),
+        training=Training(**content.get('training'))
     )
 
     return config

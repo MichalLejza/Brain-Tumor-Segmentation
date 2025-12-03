@@ -1,8 +1,9 @@
 import random
+
 import numpy as np
 import torch
 from torchvision.transforms.v2 import functional as f, InterpolationMode
-from src.utils.image_utils import load_dataset_config
+from src.config_load.data_load import TransformsList
 
 
 class Resize:
@@ -12,10 +13,13 @@ class Resize:
     def __init__(self, height: int, width: int):
         self.size: list[int] = [height, width]
 
-    def __call__(self, image, mask):
+    def __call__(self, image, mask) -> tuple[torch.Tensor, torch.Tensor]:
         image: torch.Tensor = f.resize(image, self.size, interpolation=InterpolationMode.BILINEAR)
         mask: torch.Tensor = f.resize(mask, self.size, interpolation=InterpolationMode.NEAREST)
         return image, mask
+
+    def __repr__(self):
+        return f"Resize(height: {self.size[0]}, width: {self.size[1]})"
 
 
 class RandomHorizontalFlip:
@@ -25,11 +29,14 @@ class RandomHorizontalFlip:
     def __init__(self, probability: float=0.5):
         self.probability: float = probability
 
-    def __call__(self, img, mask):
+    def __call__(self, img, mask)  -> tuple[torch.Tensor, torch.Tensor]:
         if random.random() < self.probability:
             img: torch.Tensor = f.hflip(img)
             mask: torch.Tensor = f.hflip(mask)
         return img, mask
+
+    def __repr__(self):
+        return f"RandomHorizontalFlip(probability: {self.probability})"
 
 
 class RandomRotation:
@@ -39,23 +46,29 @@ class RandomRotation:
     def __init__(self, degrees: int=0):
         self.degrees: int = degrees
 
-    def __call__(self, img, mask):
+    def __call__(self, img, mask) -> tuple[torch.Tensor, torch.Tensor]:
         angle: float = random.uniform(-self.degrees, self.degrees)
         img: torch.Tensor = f.rotate(img, angle, interpolation=InterpolationMode.BILINEAR)
         mask: torch.Tensor = f.rotate(mask, angle, interpolation=InterpolationMode.NEAREST)
         return img, mask
+
+    def __repr__(self):
+        return f"RandomRotation(degrees: {self.degrees})"
 
 
 class ToTensor:
     """
 
     """
-    def __call__(self, img: np.ndarray, mask: np.ndarray):
+    def __call__(self, img: np.ndarray, mask: np.ndarray) -> tuple[torch.Tensor, torch.Tensor]:
         if isinstance(img, np.ndarray):
             img: torch.Tensor = torch.from_numpy(img).float()
         if isinstance(mask, np.ndarray):
             mask: torch.Tensor = torch.from_numpy(mask).long()
         return img, mask
+
+    def __repr__(self):
+        return f"ToTensor()"
 
 
 class Normalize:
@@ -68,55 +81,49 @@ class Normalize:
         self.p_max = p_max
         self.eps = eps
 
-    def __call__(self, img, mask):
+    def __call__(self, img: torch.Tensor, mask: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         img = img.float()
-
-        C, H, W = img.shape
+        channels, height, width = img.shape
         out = torch.zeros_like(img)
 
-        for c in range(C):
+        for c in range(channels):
 
             channel = img[c]
             flat = channel.view(-1)
-
             vmin = torch.quantile(flat, self.p_min / 100)
             vmax = torch.quantile(flat, self.p_max / 100)
-
             channel = torch.clamp(channel, vmin, vmax)
             mean = channel.mean()
             std = channel.std()
-
             if std < self.eps:
                 std = self.eps
-
             out[c] = (channel - mean) / std
-
         return out, mask
+
+    def __repr__(self):
+        return f"Normalize(p_min: {self.p_min}, p_max: {self.p_max})"
+
 
 class Transforms:
     """
 
     """
-    def __init__(self, split: str = 'train'):
-        dataset_config: dict = load_dataset_config()
-        transform_list: dict = dataset_config.get('transform').get(split)
+    def __init__(self, transform_config: TransformsList):
         self.transforms: list = []
-        self.split: str = split
 
-        for transform in transform_list:
-            name: str = transform['name']
-            if name == 'Resize':
+        for transform in transform_config.transforms:
+            if transform['name'] == 'Resize':
                 self.transforms.append(Resize(height=transform['height'], width=transform['width']))
-            if name == 'ToTensor':
+            if transform['name'] == 'ToTensor':
                 self.transforms.append(ToTensor())
-            elif name == 'RandomHorizontalFlip':
+            elif transform['name'] == 'RandomHorizontalFlip':
                 probability: float = transform.get('probability', 0.5)
                 self.transforms.append(RandomHorizontalFlip(probability=probability))
-            elif name == 'RandomRotation':
+            elif transform['name'] == 'RandomRotation':
                 degrees: int = transform.get('degrees', 0)
                 self.transforms.append(RandomRotation(degrees=degrees))
-            elif name == 'Normalize':
-                self.transforms.append(Normalize())
+            elif transform['name'] == 'Normalize':
+                self.transforms.append(Normalize(p_min=transform.get('p_min', 0.5), p_max=transform.get('p_max', 99), eps=transform.get('eps', 1e-8)))
 
     def __call__(self, img, mask):
         """
@@ -128,3 +135,10 @@ class Transforms:
         for transform in self.transforms:
             img, mask = transform(img, mask)
         return img, mask
+
+    def __repr__(self):
+        lines: list[str] = [f"Transforms("]
+        for t in self.transforms:
+            lines.append(f"\t{t}")
+        lines.append(")\n")
+        return '\n'.join(lines)

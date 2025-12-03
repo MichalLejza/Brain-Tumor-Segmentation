@@ -151,31 +151,3 @@ def get_metric(name: str):
         return recall
     else:
         raise ValueError(f"Unknown metric: {name}")
-
-
-def get_perfect_tensors():
-    num_classes = 5
-    height, width = 218, 182
-
-    y_true = torch.randint(low=0, high=num_classes, size=(1, height, width))
-    y_pred_labels = torch.nn.functional.one_hot(y_true, num_classes=num_classes).permute(0, 3, 1, 2)
-
-    return y_true, y_pred_labels, num_classes
-
-
-def get_random_tensors(noise_value: int):
-    num_classes = 5
-    height, width = 218, 182
-
-    y_true = torch.randint(low=0, high=num_classes, size=(1, height, width))
-    y_pred_labels = torch.nn.functional.one_hot(y_true, num_classes=num_classes).permute(0, 3, 1, 2)
-
-    noise = torch.randint(low=0, high=100, size=(1, num_classes, height, width))
-    mask_noise = noise < noise_value
-
-    y_pred_labels[mask_noise] = torch.randint(
-        low=0, high=num_classes,
-        size=y_pred_labels[mask_noise].shape
-    )
-
-    return y_true, y_pred_labels, num_classes

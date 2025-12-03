@@ -1,7 +1,7 @@
 
 model:
   input_channels: 4
-  output_channels: 5
+  output_classes: 5
   encoder_channels: [64, 128, 256, 512]
   middle_channels: 1024
   decoder_channels: [512, 256, 128, 64]
@@ -12,7 +12,6 @@ model:
 activation:
   encoder: relu
   decoder: relu
-  output: softmax
 
 loss:
   type: combined
@@ -23,6 +22,9 @@ loss:
 metrics:
   - "dice_score"
   - "iou_score"
+  - "hd95"
+  - "specificity"
+  - "recall"
 
 optimizer:
   type: "adam"
@@ -38,20 +40,12 @@ scheduler:
   min_lr: 1e-7
   step_size: 10
   t_max: 50
+  gamma: 0.1
 
 training:
   epochs: 2
   mixed_precision: true
-  save_best_on: "dice_score_multiclass"
+  save_best_on: "dice_score"
   early_stopping: true
   early_stopping_patience: 8
-
-validation:
-  interval: 1
-
-testing:
-  save_predictions: true
-  output_dir: "./outputs"
-  threshold: 0.5
-
-device: "cuda"
+  device: "cuda"
