@@ -1,7 +1,7 @@
 import os
 import subprocess
 
-from server.utils.utils import MLFlowConfig
+from server.utils.config_loader import MLFlowConfig
 
 
 def start_mlflow_server(config: MLFlowConfig) -> None:

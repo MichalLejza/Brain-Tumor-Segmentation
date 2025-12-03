@@ -1,6 +1,6 @@
 import mlflow
 
-from server.utils.utils import MLFlowConfig
+from server.utils.config_loader import MLFlowConfig
 
 
 class MetricsLogger:

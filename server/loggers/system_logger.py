@@ -4,7 +4,7 @@ import mlflow
 import torch
 import psutil
 
-from server.utils.utils import MLFlowConfig
+from server.utils.config_loader import MLFlowConfig
 
 
 class SystemLogger:

@@ -1,46 +1,34 @@
-# =====================================================================
-# MLflow Server Configuration
-# =====================================================================
-
 # Where MLflow stores all experiments and runs
 tracking_uri: "/home/michal/PycharmProjects/PracaInzynierska/server/data/mlruns"
 
-# Where MLflow stores artifacts (models, plots, weights, etc.)
+# Where MLflow stores artifacts
 artifact_root: "/home/michal/PycharmProjects/PracaInzynierska/server/data/artifacts"
 
 # MLflow server settings
 server:
   host: "127.0.0.1"
   port: 5000
-  workers: 1                  # For gunicorn, if used
-  enable_ui: true            # Whether to enable MLflow UI
-
-# =====================================================================
-# Experiment & Run Naming
-# =====================================================================
+  workers: 1
+  enable_ui: true
 
 experiment:
-  base_name: "TEST"         # Folder name prefix
-  append_timestamp: false              # e.g. U-Net-Training-2025-01-19_12-30-10
-  auto_create: true                   # Create new experiment automatically if missing
+  base_name: "TEST"
+  append_timestamp: false
+  auto_create: true
 
 run:
-  auto_name: true                     # Automatically name run
+  auto_name: true
   name_format: "{model_name}-run-{timestamp}"
   add_tags:
     model_type: "UNet"
     project: "Segmentation"
     author: "Michał"
 
-# =====================================================================
-# Logging Settings
-# =====================================================================
-
 logging:
-  log_params: true                    # Log model/training parameters
-  log_metrics: true                   # Log metrics for each epoch
-  log_artifacts: true                 # Log artifacts (plots, images, configs)
-  log_system_info: true               # GPU, CUDA, RAM, environment
+  log_params: true
+  log_metrics: true
+  log_artifacts: true
+  log_system_info: true
 
 # What metrics to log per epoch
 metrics:
@@ -58,45 +46,32 @@ metrics:
 
 # Control how often metrics are logged
 metric_frequency:
-  steps: 1                             # Log every epoch (1 = each)
-
-# =====================================================================
-# Weight Logging
-# =====================================================================
+  steps: 1
 
 weights:
   enabled: true
   log_each_epoch: true
   file_format: "epoch_{epoch}.pth"
-  save_best_only: true                # If true → only lowest val loss logged
-  best_metric: "val_loss"             # Metric used to determine "best"
-  use_symlink_latest: true            # e.g. best.pth → symlink to best epoch
-
-# =====================================================================
-# Model & Training Configuration Logging
-# =====================================================================
+  save_best_only: true
+  best_metric: "val_loss"
+  use_symlink_latest: true
 
 model_logging:
-  log_architecture: true              # Log model summary as txt
-  log_source_code: true               # Save source .py files
-  log_config_file: true               # Save this yaml inside the run folder
+  log_architecture: true
+  log_source_code: true
+  log_config_file: true
 
 training:
-  log_augmentation_settings: true     # Log augmentation config
-  log_optimizer_settings: true        # LR, weight decay, type
-  log_scheduler_settings: true        # LR scheduling config
-
-# =====================================================================
-# Artifacts
-# =====================================================================
+  log_augmentation_settings: true
+  log_optimizer_settings: true
+  log_scheduler_settings: true
 
 artifacts:
-  save_plots: true                    # Save learning curves automatically
-  save_prediction_examples: true      # Save example outputs after validation
-  save_confusion_matrix: false        # For classification tasks
+  save_plots: true
+  save_prediction_examples: true
+  save_confusion_matrix: false
   save_tensorboard_logs: false
 
-# Folder structure under the run directory
 artifact_structure:
   weights_dir: "weights"
   plots_dir: "plots"

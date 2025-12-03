@@ -99,21 +99,7 @@ def build_scheduler(optimizer: torch.optim.Optimizer, config: dict):
         step_size = config.get("step_size", 10)
         gamma = config.get("gamma", 0.1)
 
-        return torch.optim.lr_scheduler.StepLR(
-            optimizer,
-            step_size=step_size,
-            gamma=gamma
-        )
-
-    if sched_type == "cosine_annealing":
-        t_max = config.get("t_max", 50)
-        min_lr = config.get("min_lr", 0.0)
-
-        return torch.optim.lr_scheduler.CosineAnnealingLR(
-            optimizer,
-            T_max=t_max,
-            eta_min=min_lr
-        )
+        return torch.optim.lr_scheduler.StepLR(optimizer, step_size=step_size, gamma=gamma)
 
     raise ValueError(
         f"Unknown scheduler type '{sched_type}'. "

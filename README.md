@@ -5,15 +5,22 @@ The goal is to build a modular, reproducible machine learning pipeline — from 
 
 ---
 
-## To do
-- Mlflow może poszerzyć
-- Skomentować wszystkie pliki
-- Napisać testy wszystkiego
-- Rozpisać gitignore na nowo
-- Odpowiednio rozpisać configi
-- Podpiąć MLFLow do treningu
-- Puścić treningi
-- Streamlit aplikacja - podpiąć (opcjonalnie)
+## TODO
+- Ogarnąć o co chodzi z MLFlow
+- Stworzyć komentarze i opis do MLFlow
+- Dodać klasu DataConfig i ModelConfig
+
+- Skomentować i poprawić buildery
+- Skomentowac i poprawić Trainera
+- Dodać logowanie MLFlow
+
+- 
+
+- Stworzyć komentarze do core
+- Stworzyć komentarze do functional
+- Stworzyć komentarze do Datahandlera
+- 
+
 ---
 
 ## Project Overview

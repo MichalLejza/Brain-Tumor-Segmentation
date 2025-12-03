@@ -1,82 +1,57 @@
-# ====================================
-# MODEL
+
 model:
   input_channels: 4
   output_channels: 5
   encoder_channels: [64, 128, 256, 512]
   middle_channels: 1024
   decoder_channels: [512, 256, 128, 64]
-  use_skip_connections: true
   initializer: he
   normalization: batch
-  activation:
-    encoder: relu
-    decoder: relu
-    output: softmax
-  dropout:
-    enabled: true
-    rate: 0.1
+  dropout: 0.005
 
-# ====================================
-# LOSS
+activation:
+  encoder: relu
+  decoder: relu
+  output: softmax
+
 loss:
   type: combined
   gamma: 2.0
   dice_weight: 0.6
   focal_weight: 0.4
 
-# ====================================
-# METRICS
 metrics:
   - "dice_score"
   - "iou_score"
 
-# ====================================
-# OPTIMIZER
-# ====================================
 optimizer:
-  type: "adam"            # choices: adam, sgd
+  type: "adam"
   lr: 0.0001
   weight_decay: 0.0005
-  betas: [0.9, 0.999]     # used only for adam
-  momentum: 0.9           # used only for sgd
+  betas: [0.9, 0.999]
+  momentum: 0.9
 
-# ====================================
-# SCHEDULER
-# ====================================
 scheduler:
-  type: "reduce_lr_on_plateau"   # choices: reduce_lr_on_plateau, step_lr, cosine_annealing, none
+  type: "reduce_lr_on_plateau"
   factor: 0.5
   patience: 3
   min_lr: 1e-7
   step_size: 10
   t_max: 50
 
-# ====================================
-# TRAINING SETTINGS
-# ====================================
 training:
-  epochs: 50
+  epochs: 2
   mixed_precision: true
   save_best_on: "dice_score_multiclass"
   early_stopping: true
   early_stopping_patience: 8
 
-# ====================================
-# VALIDATION
-# ====================================
 validation:
   interval: 1
 
-# ====================================
-# TESTING
-# ====================================
 testing:
   save_predictions: true
   output_dir: "./outputs"
   threshold: 0.5
 
-# ====================================
-# DEVICE
-# ====================================
 device: "cuda"

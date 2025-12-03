@@ -1,5 +1,6 @@
 import mlflow
-from server.utils.utils import MLFlowConfig, format_run_name
+from server.utils.config_loader import MLFlowConfig
+from server.utils.utils import format_run_name
 
 
 class RunLogger:

@@ -3,7 +3,8 @@ import os
 import mlflow
 import torch
 
-from server.utils.utils import MLFlowConfig, create_symlink
+from server.utils.utils import MLFlowConfig
+from server.utils.utils import create_symlink
 
 
 class WeightsLogger:
