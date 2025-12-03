@@ -1,11 +1,6 @@
 import os
 from pathlib import Path
 
-import yaml
-
-# Global variables, used for opening config files.
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-CONFIG_DIR = PROJECT_ROOT / 'config'
 
 
 def get_file_from_modality(patient_dir: Path, modality: str) -> Path:
@@ -39,47 +34,6 @@ def get_file_modality(filename: str) -> str:
     modality: str = last_part.split('.')[0]
 
     return modality
-
-
-def load_dataset_config() -> dict:
-    """
-
-
-    :return: Dictionary with all configurations from 'dataset_config.yaml'
-    """
-
-    dataset_config_path: Path = CONFIG_DIR / "dataset_config.yaml"
-
-    if not dataset_config_path.exists():
-        raise FileNotFoundError(f"[ERROR] Configuration file not found: {dataset_config_path}")
-
-    try:
-        with open(dataset_config_path, "r") as f:
-            config: dict = yaml.safe_load(f)
-    except yaml.YAMLError as e:
-        raise yaml.YAMLError(f"[ERROR] Invalid YAML syntax detected in {dataset_config_path}.\n{e}")
-
-    return config
-
-def load_model_config() -> dict:
-    """
-
-
-    :return: Dictionary with all configurations from 'model_config.yaml'
-    """
-
-    model_config_path: Path = CONFIG_DIR / 'model_config.yaml'
-
-    if not model_config_path.exists():
-        raise FileNotFoundError(f"[ERROR] Configuration file not found: {model_config_path}")
-
-    try:
-        with open(model_config_path, "r") as f:
-            config: dict = yaml.safe_load(f)
-    except yaml.YAMLError as e:
-        raise yaml.YAMLError(f"[ERROR] Invalid YAML syntax detected in {model_config_path}.\n{e}")
-
-    return config
 
 
 def get_all_file_types() -> list[str]:
