@@ -1,15 +1,15 @@
 
 raw_paths:
   raw_dir: '/home/michal/data/MRI/raw'
-  train_dir: '/home/michal/data/MRI/raw/training'
-  val_dir: '/home/michal/data/MRI/raw/validation'
-  test_dir: '/home/michal/data/MRI/raw/testing'
+  train_dir: '/home/michal/data/MRI/raw/train'
+  val_dir: '/home/michal/data/MRI/raw/val'
+  test_dir: '/home/michal/data/MRI/raw/test'
 
 processed_paths:
   raw_dir: '/home/michal/data/MRI/processed'
-  train_dir: '/home/michal/data/MRI/processed/training'
-  val_dir: '/home/michal/data/MRI/processed/validation'
-  test_dir: '/home/michal/data/MRI/processed/testing'
+  train_dir: '/home/michal/data/MRI/processed/train'
+  val_dir: '/home/michal/data/MRI/processed/val'
+  test_dir: '/home/michal/data/MRI/processed/test'
 
 sample_paths:
   raw_dir: '/home/michal/PycharmProjects/PracaInzynierska/semantic_segmentation/data/raw'
@@ -18,9 +18,9 @@ sample_paths:
   test_dir: '/home/michal/PycharmProjects/PracaInzynierska/semantic_segmentation/data/test'
 
 dataset_percent:
-  train: 0.8
-  val: 0.1
-  test: 0.5
+  train: 1.0
+  val: 1.0
+  test: 1.0
 
 train_transform:
   - name: ToTensor

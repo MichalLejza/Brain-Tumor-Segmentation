@@ -43,7 +43,7 @@ class Trainer:
         metrics_sum = {name: 0.0 for name in self.metrics}
         total_batches = len(data_loader)
 
-        index: int = 1.0
+        index: float = 1.0
         pbar = tqdm(data_loader, desc="Training", leave=False)
         for images, masks in pbar:
             images = images.to(self.device)
@@ -152,3 +152,6 @@ class Trainer:
 
         preds = torch.argmax(logits, dim=1)
         return preds.squeeze().cpu()
+
+    def print_info(self) -> None:
+        print()
