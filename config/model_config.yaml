@@ -22,7 +22,6 @@ loss:
 metrics:
   - "dice_score"
   - "iou_score"
-  - "hd95"
   - "specificity"
   - "recall"
 

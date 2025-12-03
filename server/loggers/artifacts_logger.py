@@ -18,13 +18,10 @@ class ArtifactsManager:
 
     def __init__(self, config: MLFlowConfig):
         self.config = config
-
-        # Artifact subdirectories from config
         self.plots_dir = config.artifact_structure.plots_dir
         self.samples_dir = config.artifact_structure.samples_dir
         self.logs_dir = config.artifact_structure.logs_dir
 
-        # Resolve artifact URIs into local paths
         base_uri = mlflow.get_artifact_uri()
 
         self.local_plots_path = os.path.join(base_uri, self.plots_dir).replace("file://", "")
@@ -34,10 +31,6 @@ class ArtifactsManager:
         os.makedirs(self.local_plots_path, exist_ok=True)
         os.makedirs(self.local_samples_path, exist_ok=True)
         os.makedirs(self.local_logs_path, exist_ok=True)
-
-    # ------------------------------------------------------------------
-    # Learning curves
-    # ------------------------------------------------------------------
 
     def log_learning_curve(self,
                            epochs: List[int],
@@ -54,11 +47,9 @@ class ArtifactsManager:
 
         plt.figure(figsize=(10, 6))
 
-        # Loss curves
         plt.plot(epochs, train_loss, label='Train Loss', color='blue')
         plt.plot(epochs, val_loss, label='Val Loss', color='orange')
 
-        # Dice curves
         if train_dice is not None:
             plt.plot(epochs, train_dice, label='Train Dice', color='green')
         if val_dice is not None:

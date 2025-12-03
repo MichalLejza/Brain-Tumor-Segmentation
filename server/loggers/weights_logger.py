@@ -67,11 +67,8 @@ class WeightsLogger:
         save_every_epoch = self.config.weights.log_each_epoch
 
         if save_every_epoch or self._metric_is_better(metric_value):
-
             local_path = self.save_local_weights(model, epoch)
-
             self.log_weights_to_mlflow(local_path, self.weights_dir_name)
-
             is_best = self._metric_is_better(metric_value)
             if is_best:
                 self.best_metric_value = metric_value

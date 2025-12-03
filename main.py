@@ -1,29 +1,31 @@
-from src.training.trainer import Trainer
+from src.config_load.data_load import load_dataset_config
+from src.config_load.model_load import load_model_config
+from src.dataset_handler.datahandler import DataHandler
 from src.training.builders import *
-from src.utils.image_utils import load_model_config
+from src.training.trainer import Trainer
 
 
-if __name__ == '__main__':
-    model_config = load_model_config()
-    model = build_model(model_config.get("model"))
-    loss = build_loss(model_config.get("loss"))
-    optimizer = build_optimizer(model, model_config.get("optimizer"))
-    metrics = build_metrics(model_config.get("metrics"))
-    scheduler = build_scheduler(optimizer, model_config.get("scheduler"))
-    data_handler = build_data_handler()
+data_config = load_dataset_config()
+model_config = load_model_config()
 
-    trainer = Trainer(
-        model=model,
-        optimizer=optimizer,
-        loss_function=loss,
-        metrics=metrics,
-        device=model_config.get("device"),
-        scheduler=scheduler,
-    )
+unet = build_model(model_config.model, model_config.activations)
+loss_function = build_loss(model_config.loss)
+optimizer = build_optimizer(unet, model_config.optimizer)
+metrics = build_metrics(model_config.metrics)
+scheduler = build_scheduler(optimizer, model_config.scheduler)
+train_data_handler = DataHandler(data_config.processed_dirs, data_config.dataset_percent, data_config.train_loader, data_config.train_transforms, split='train')
+val_data_handler = DataHandler(data_config.processed_dirs, data_config.dataset_percent, data_config.val_loader, data_config.val_transforms, split='val')
 
-    trainer.fit(
-        data_handler[0],
-        data_handler[1],
-        epochs=model_config.get("training").get("epochs"),
-    )
-
+trainer = Trainer(
+    model=unet,
+    optimizer=optimizer,
+    loss_function=loss_function,
+    metrics=metrics,
+    device='cuda',
+    scheduler=scheduler,
+)
+trainer.fit(
+    train_loader=train_data_handler.get_loader(),
+    val_loader=val_data_handler.get_loader(),
+    epochs=model_config.training.epochs
+)

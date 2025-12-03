@@ -79,7 +79,7 @@ class Normalize:
     def __init__(self, p_min: float = 0.5, p_max: float = 99.5, eps: float = 1e-8):
         self.p_min = p_min
         self.p_max = p_max
-        self.eps = eps
+        self.eps = float(eps)
 
     def __call__(self, img: torch.Tensor, mask: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         img = img.float()

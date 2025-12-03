@@ -6,21 +6,7 @@ The goal is to build a modular, reproducible machine learning pipeline — from 
 ---
 
 ## TODO
-- Ogarnąć o co chodzi z MLFlow
-- Stworzyć komentarze i opis do MLFlow
-- Dodać klasu DataConfig i ModelConfig
-
-- Skomentować i poprawić buildery
-- Skomentowac i poprawić Trainera
-- Dodać logowanie MLFlow
-
 - 
-
-- Stworzyć komentarze do core
-- Stworzyć komentarze do functional
-- Stworzyć komentarze do Datahandlera
-- 
-
 ---
 
 ## Project Overview

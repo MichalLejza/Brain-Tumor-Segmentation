@@ -1,6 +1,7 @@
 import torch
 from torch import nn
 from tqdm import tqdm
+from src.config_load.model_load import Training
 
 
 class Trainer:
@@ -97,61 +98,96 @@ class Trainer:
         epoch_metrics = {name: value / total_batches for name, value in metrics_sum.items()}
         return epoch_loss, epoch_metrics
 
-    def save_checkpoint(self, val_score):
-        checkpoint = {
-            "model_state": self.model.state_dict(),
-            "optimizer_state": self.optimizer.state_dict(),
-            "best_val_score": val_score,
-        }
-        torch.save(checkpoint, self.weights_path)
-        print("Checkpoint saved")
-
-    def load_checkpoint(self):
-        checkpoint = torch.load(self.weights_path, map_location=self.device)
-        self.model.load_state_dict(checkpoint["model_state"])
-        self.optimizer.load_state_dict(checkpoint["optimizer_state"])
-        self.best_val_score = checkpoint["best_val_score"]
-        print("Checkpoint loaded")
-
     def fit(self, train_loader, val_loader, epochs: int):
-        for _ in range(1, epochs + 1):
+
+        metric_names = list(self.metrics.keys())
+
+        for epoch in range(1, epochs + 1):
+            print(f"\n===== Epoch {epoch}/{epochs} =====")
+
             train_loss, train_metrics = self.train_one_epoch(train_loader)
             val_loss, val_metrics = self.validate_one_epoch(val_loader)
 
-            print(f"[TRAIN] loss: {train_loss:.4f} | " +
-                  " | ".join([f"{k}: {v:.4f}" for k, v in train_metrics.items()]))
+            train_metrics_str = " | ".join(
+                f"{m}: {train_metrics.get(m, float('nan')):.4f}"
+                for m in metric_names
+            )
 
-            print(f"[VAL]   loss: {val_loss:.4f} | " +
-                  " | ".join([f"{k}: {v:.4f}" for k, v in val_metrics.items()]))
+            print(f"[TRAIN] loss: {train_loss:.4f} | {train_metrics_str}")
+
+            val_metrics_str = " | ".join(
+                f"{m}: {val_metrics.get(m, float('nan')):.4f}"
+                for m in metric_names
+            )
+
+            print(f"[VAL]   loss: {val_loss:.4f} | {val_metrics_str}")
 
             if self.scheduler is not None:
-                self.scheduler.step(val_loss)
+                try:
+                    self.scheduler.step(val_loss)
+                except TypeError:
+                    self.scheduler.step()
 
-            main_metric_name = list(val_metrics.keys())[0]
-            val_score = val_metrics[main_metric_name]
+            if metric_names:
+                main_metric = metric_names[0]
+                val_score = val_metrics.get(main_metric, float("-inf"))
+            else:
+                val_score = -val_loss
 
             if val_score > self.best_val_score:
                 self.best_val_score = val_score
-                # self.save_checkpoint(val_score)
 
         print("\nTraining complete.")
         print(f"Best validation metric: {self.best_val_score:.4f}")
 
     def run_inference(self, image: torch.Tensor) -> torch.Tensor:
-
         self.model.eval()
-
         if image.ndim == 3:
             image = image.unsqueeze(0)
-
         image = image.to(self.device)
 
         with torch.no_grad():
             with torch.amp.autocast("cuda", enabled=self.mixed_precision):
                 logits = self.model(image)
 
-        preds = torch.argmax(logits, dim=1)
-        return preds.squeeze().cpu()
+        predictions = torch.argmax(logits, dim=1)
+        return predictions.squeeze().cpu()
 
-    def print_info(self) -> None:
-        print()
+    def print_info(self, training_config: Training) -> None:
+        print("\n" + "=" * 60)
+        print("                TRAINING CONFIGURATION SUMMARY")
+        print("=" * 60)
+        print(f"Device:                     {self.device} {'(CUDA available)' if torch.cuda.is_available() else ''}")
+
+        if self.device.type == "cuda":
+            print(f"CUDA Device:                {torch.cuda.get_device_name(self.device)}")
+            print(f"GPU Memory Allocated:       {torch.cuda.memory_allocated(self.device) / 1024 ** 2:.2f} MB")
+            print(f"GPU Memory Reserved:        {torch.cuda.memory_reserved(self.device) / 1024 ** 2:.2f} MB")
+        print("\nMODEL:")
+        print(f"Model class:                {self.model.__class__.__name__}")
+        print(f"Total parameters:           {sum(p.numel() for p in self.model.parameters()):,}")
+        print("\nOPTIMIZER:")
+        print(f"Optimizer:                  {self.optimizer.__class__.__name__}")
+        for i, group in enumerate(self.optimizer.param_groups):
+            lr = group.get('lr', None)
+            wd = group.get('weight_decay', None)
+            print(f"  Param group {i}:  lr={lr}, weight_decay={wd}")
+        print("\nSCHEDULER:")
+        if self.scheduler is None:
+            print("Scheduler:                   None")
+        else:
+            print(f"Scheduler:                  {self.scheduler.__class__.__name__}")
+        print("\nMIXED PRECISION:")
+        print(f"AMP enabled:                {self.mixed_precision}")
+        print(f"GradScaler active:          {type(self.scaler).__name__ if self.scaler else 'None'}")
+        print("\nMETRICS & LOSS:")
+        print(f"Loss function:              {self.loss_function.__class__.__name__}")
+        print(f"Metrics:                    {list(self.metrics.keys())}")
+        print("\nTRAINING INFO:")
+        print(f"Epochs:                     {training_config.epochs}")
+        print(f"Mixed Precision:            {training_config.mixed_precision}")
+        print(f"Save Best On:               {training_config.save_best_on}")
+        print(f"Early Stopping:             {training_config.early_stopping}")
+        print(f"Early Stopping patience:    {training_config.early_stopping_patience}")
+
+        print("=" * 60 + "\n")
