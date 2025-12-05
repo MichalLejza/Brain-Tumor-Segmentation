@@ -5,16 +5,8 @@ from src.config_load.model_load import Training
 
 
 class Trainer:
-    def __init__(self,
-                 model: nn.Module,
-                 optimizer: torch.optim.Optimizer,
-                 loss_function: nn.Module,
-                 metrics: dict,
-                 device: str,
-                 scheduler = None,
-                 mixed_precision: bool = True,
-                 weights_path: str = None
-                 ) -> None:
+    def __init__(self, model: nn.Module, optimizer: torch.optim.Optimizer, loss_function: nn.Module, metrics: dict,
+                 device: str, scheduler = None, mixed_precision: bool = True, weights_path: str = None) -> None:
         """
 
         :param model:

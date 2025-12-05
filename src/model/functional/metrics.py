@@ -3,13 +3,16 @@ import torch
 from scipy.spatial.distance import directed_hausdorff
 
 
-def dice_score(y_pred: torch.Tensor,
-               y_true: torch.Tensor,
-               num_classes: int,
-               eps: float = 1e-6) -> torch.Tensor:
+def dice_score(y_pred: torch.Tensor, y_true: torch.Tensor, num_classes: int, eps: float = 1e-6) -> torch.Tensor:
+    """
 
+    :param y_pred:
+    :param y_true:
+    :param num_classes:
+    :param eps:
+    :return:
+    """
     y_pred_labels = torch.argmax(y_pred, dim=1)
-
     dice_per_class = []
     for c in range(num_classes):
         pred_c = (y_pred_labels == c).float()
@@ -27,14 +30,16 @@ def dice_score(y_pred: torch.Tensor,
     return torch.stack(dice_per_class).mean()
 
 
+def iou_score(y_pred: torch.Tensor, y_true: torch.Tensor, num_classes: int, eps: float = 1e-6) -> torch.Tensor:
+    """
 
-def iou_score(y_pred: torch.Tensor,
-              y_true: torch.Tensor,
-              num_classes: int,
-              eps: float = 1e-6) -> torch.Tensor:
-
+    :param y_pred:
+    :param y_true:
+    :param num_classes:
+    :param eps:
+    :return:
+    """
     y_pred_labels = torch.argmax(y_pred, dim=1)
-
     iou_per_class = []
     for c in range(num_classes):
         pred_c = (y_pred_labels == c).float()
@@ -51,11 +56,15 @@ def iou_score(y_pred: torch.Tensor,
     return torch.stack(iou_per_class).mean()
 
 
-def recall(y_pred: torch.Tensor,
-           y_true: torch.Tensor,
-           num_classes: int,
-           eps: float = 1e-6) -> torch.Tensor:
+def recall(y_pred: torch.Tensor, y_true: torch.Tensor, num_classes: int, eps: float = 1e-6) -> torch.Tensor:
+    """
 
+    :param y_pred:
+    :param y_true:
+    :param num_classes:
+    :param eps:
+    :return:
+    """
     y_pred_labels = torch.argmax(y_pred, dim=1)
     recall_per_class = []
     for c in range(num_classes):
@@ -74,13 +83,16 @@ def recall(y_pred: torch.Tensor,
     return torch.stack(recall_per_class).mean()
 
 
-def specificity(y_pred: torch.Tensor,
-               y_true: torch.Tensor,
-               num_classes: int,
-              eps: float = 1e-6) -> torch.Tensor:
+def specificity(y_pred: torch.Tensor, y_true: torch.Tensor, num_classes: int, eps: float = 1e-6) -> torch.Tensor:
+    """
 
+    :param y_pred:
+    :param y_true:
+    :param num_classes:
+    :param eps:
+    :return:
+    """
     y_pred_labels = torch.argmax(y_pred, dim=1)
-
     specificity_per_class = []
     for c in range(num_classes):
         pred_c = (y_pred_labels == c).float()
@@ -97,12 +109,16 @@ def specificity(y_pred: torch.Tensor,
 
     return torch.stack(specificity_per_class).mean()
 
-def hd95(y_pred: torch.Tensor,
-         y_true: torch.Tensor,
-         num_classes: int) -> torch.Tensor:
 
+def hd95(y_pred: torch.Tensor, y_true: torch.Tensor, num_classes: int) -> torch.Tensor:
+    """
+
+    :param y_pred:
+    :param y_true:
+    :param num_classes:
+    :return:
+    """
     y_pred_labels = torch.argmax(y_pred, dim=1)
-
     hd95_per_class = []
     for c in range(num_classes):
         pred_c = (y_pred_labels == c).cpu().numpy()
