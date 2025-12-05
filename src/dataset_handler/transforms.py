@@ -308,7 +308,7 @@ class Normalize:
         for modality in range(modalities):
             channel = img[modality]
 
-            # Select non-zero voxels (MRI background is usually zero)
+            # Select non-zero voxels
             non_zero_voxels = channel[channel > 0]
 
             # If the channel contains no foreground voxels, skip normalization
