@@ -29,6 +29,10 @@ train_transform:
     width: 224
   - name: RandomHorizontalFlip
     p: 0.5
+  - name: RandomVerticalFlip
+    p: 0.5
+  - name: RandomRotation
+    degrees: 10
   - name: Normalize
     p_min: 0.5
     p_max: 99.5
@@ -40,8 +44,9 @@ val_transform:
     height: 224
     width: 224
   - name: Normalize
-    mean: [ 0.5 ]
-    std: [ 0.5 ]
+    p_min: 0.5
+    p_max: 99.5
+    eps: 1e-8
 
 test_transform:
   - name: ToTensor
@@ -49,8 +54,9 @@ test_transform:
     height: 224
     width: 224
   - name: Normalize
-    mean: [ 0.5 ]
-    std: [ 0.5 ]
+    p_min: 0.5
+    p_max: 99.5
+    eps: 1e-8
 
 loader:
   train:
