@@ -44,12 +44,9 @@ class Optimizer:
 @dataclass
 class Scheduler:
     type: str
-    factor: float
-    patience: int
+    t0: int
+    t_mult: int
     min_lr: float
-    step_size: int
-    t_max: int
-    gamma: int
 
 @dataclass
 class Training:

@@ -123,10 +123,13 @@ class Trainer:
             print(f"[VAL]   loss: {val_loss:.4f} | {val_metrics_str}")
 
             if self.scheduler is not None:
-                try:
+                if isinstance(self.scheduler, torch.optim.lr_scheduler.ReduceLROnPlateau):
                     self.scheduler.step(val_loss)
-                except TypeError:
+                else:
                     self.scheduler.step()
+
+            current_lr = self.optimizer.param_groups[0]["lr"]
+            print(f"Current LR: {current_lr:.6e}")
 
             if metric_names:
                 main_metric = metric_names[0]

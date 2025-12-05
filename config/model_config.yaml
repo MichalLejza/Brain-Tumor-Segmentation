@@ -33,16 +33,13 @@ optimizer:
   momentum: 0.9
 
 scheduler:
-  type: "reduce_lr_on_plateau"
-  factor: 0.5
-  patience: 3
-  min_lr: 1e-7
-  step_size: 10
-  t_max: 50
-  gamma: 0.1
+  type: "cosine_warm_restarts"
+  t0: 5
+  t_mult: 2
+  min_lr: 1e-6
 
 training:
-  epochs: 2
+  epochs: 4
   mixed_precision: true
   save_best_on: "dice_score"
   early_stopping: true

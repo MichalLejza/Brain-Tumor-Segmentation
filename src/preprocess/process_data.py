@@ -108,6 +108,7 @@ def save_slices(images: np.ndarray, mask: np.ndarray | None, output_dir: Path) -
         # Saving segmentation mask
         if mask is not None:
             mask_slice = mask[:, :, i].astype(np.uint8)
+            mask_slice = mask_slice.reshape(1, mask_slice.shape[0], mask_slice.shape[1])
             try:
                 np.save(output_dir / f"mask_{i:03d}.npy", mask_slice)
             except Exception as e:
@@ -139,11 +140,7 @@ def process_patient(patient_path: Path, output_dir: Path) -> None:
 
     #
     try:
-        save_slices(
-            images=images,
-            mask=mask,
-            output_dir=target_dir
-        )
+        save_slices(images=images, mask=mask, output_dir=target_dir)
     except Exception as e:
         raise RuntimeError(f"[ERROR] Failed to save slices for patient '{patient_name}'.\n{e}")
 
@@ -169,10 +166,7 @@ def process_split(split_name: str, raw_path: Path, processed_path: Path) -> None
 
     for patient_path in tqdm(patients, desc=f"Processing split '{split_name}'", leave=False):
         try:
-            process_patient(
-                patient_path=patient_path,
-                output_dir=split_processed
-            )
+            process_patient(patient_path=patient_path, output_dir=split_processed)
         except Exception as e:
             raise RuntimeError(f"[ERROR] Failed to process patient '{patient_path.name}' in split '{split_name}'.\n{e}")
 
@@ -187,10 +181,6 @@ def prepare_dataset(raw_dir: str, processed_dir: str) -> None:
     """
 
     raw_path: Path = Path(raw_dir)
-
-    if not raw_path.exists():
-        raise FileNotFoundError(f"[ERROR] Raw dataset directory does not exist: {raw_path}")
-
     processed_path: Path = Path(processed_dir)
     os.makedirs(processed_path, exist_ok=True)
 
@@ -198,12 +188,7 @@ def prepare_dataset(raw_dir: str, processed_dir: str) -> None:
 
     for split in split_names:
         try:
-            process_split(
-                split_name=split,
-                raw_path=raw_path,
-                processed_path=processed_path
-            )
+            process_split(split_name=split, raw_path=raw_path, processed_path=processed_path)
         except Exception as e:
             raise RuntimeError(f"[ERROR] Failed to process split '{split}'.\n{e}")
-
 

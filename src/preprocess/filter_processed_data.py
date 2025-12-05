@@ -18,7 +18,7 @@ def filter_all_black_photos(patient_dir: Path):
             black_slices.append(sf)
 
     if len(black_slices) <= 1:
-        return
+        return 0
 
     remove = black_slices[1:]
 
@@ -93,18 +93,19 @@ def filter_photos_without_tumor_by_percentage(patient_dir: Path, thresholds: dic
     return files_removed
 
 
-def filter_data_black(path: Path):
+def filter_data_black(split_path: Path):
     black_removed: int = 0
-    for patient_dir in path.iterdir():
+    for patient_dir in split_path.iterdir():
         if patient_dir.is_dir():
             files_removed = filter_all_black_photos(patient_dir)
             black_removed += files_removed
 
     print(f"Removed {black_removed} black photos")
 
-def filter_no_tumor_photos(path: Path, thresholds: dict[tuple[int, int], float]):
+
+def filter_no_tumor_photos(split_path: Path, thresholds: dict[tuple[int, int], float]):
     photos_removed: int = 0
-    for patient_dir in path.iterdir():
+    for patient_dir in split_path.iterdir():
         if patient_dir.is_dir():
             files_removed = filter_photos_without_tumor_by_percentage(patient_dir, thresholds)
             photos_removed += files_removed

@@ -73,7 +73,9 @@ class ToTensor:
 
 class Normalize:
     """
-
+    MRI preprocessing (recommended):
+      - Percentile clipping only on non-zero voxels
+      - Z-score normalization only on non-zero voxels
     """
 
     def __init__(self, p_min: float = 0.5, p_max: float = 99.5, eps: float = 1e-8):
@@ -81,27 +83,33 @@ class Normalize:
         self.p_max = p_max
         self.eps = float(eps)
 
-    def __call__(self, img: torch.Tensor, mask: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    def __call__(self, img: torch.Tensor, mask: torch.Tensor):
         img = img.float()
-        channels, height, width = img.shape
+        modalities, height, width = img.shape
         out = torch.zeros_like(img)
 
-        for c in range(channels):
-
+        for c in range(modalities):
             channel = img[c]
-            flat = channel.view(-1)
-            vmin = torch.quantile(flat, self.p_min / 100)
-            vmax = torch.quantile(flat, self.p_max / 100)
-            channel = torch.clamp(channel, vmin, vmax)
-            mean = channel.mean()
-            std = channel.std()
+            nz = channel[channel > 0]
+            if nz.numel() == 0:
+                out[c] = channel
+                continue
+            lo = torch.quantile(nz, self.p_min / 100)
+            hi = torch.quantile(nz, self.p_max / 100)
+
+            channel = torch.clamp(channel, lo, hi)
+            nz = channel[channel > 0]
+            mean = nz.mean()
+            std = nz.std()
             if std < self.eps:
                 std = self.eps
-            out[c] = (channel - mean) / std
+            channel = (channel - mean) / std
+            out[c] = channel
+
         return out, mask
 
     def __repr__(self):
-        return f"Normalize(p_min: {self.p_min}, p_max: {self.p_max})"
+        return f"Normalize(p_min={self.p_min}, p_max={self.p_max})"
 
 
 class Transforms:

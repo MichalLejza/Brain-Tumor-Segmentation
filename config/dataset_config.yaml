@@ -12,14 +12,14 @@ processed_paths:
   test_dir: '/home/michal/data/MRI/processed/test'
 
 sample_paths:
-  raw_dir: '/home/michal/PycharmProjects/PracaInzynierska/semantic_segmentation/data/raw'
-  train_dir: '/home/michal/PycharmProjects/PracaInzynierska/semantic_segmentation/data/train'
-  val_dir: '/home/michal/PycharmProjects/PracaInzynierska/semantic_segmentation/data/val'
-  test_dir: '/home/michal/PycharmProjects/PracaInzynierska/semantic_segmentation/data/test'
+  raw_dir: '/home/michal/data/MRI/processed'
+  train_dir: '/home/michal/data/MRI/samples/train'
+  val_dir: '/home/michal/data/MRI/samples/val'
+  test_dir: '/home/michal/data/MRI/samples/test'
 
 dataset_percent:
-  train: 0.01
-  val: 0.8
+  train: 0.8
+  val: 1.0
   test: 1.0
 
 train_transform:

@@ -10,27 +10,28 @@ class GeneralizedDiceLoss(nn.Module):
 
     def forward(self, pred, target):
         """
-
-        :param pred:
-        :param target:
-        :return:
+        pred: (B, C, H, W) logits
+        target: (B, H, W) int labels
         """
         num_classes = pred.shape[1]
-
         pred_soft = F.softmax(pred, dim=1)
 
-        target_one_hot = F.one_hot(target, num_classes=num_classes)
-        target_one_hot = target_one_hot.permute(0, 3, 1, 2).float()
+        # one-hot: (B, C, H, W)
+        target_one_hot = F.one_hot(target, num_classes).permute(0, 3, 1, 2).float()
 
-        w = 1.0 / (target_one_hot.sum(dim=(0, 2, 3)) + self.eps)  # (C,)
+        dice_per_class = []
 
-        intersection = (pred_soft * target_one_hot).sum(dim=(0, 2, 3))
-        union = pred_soft.sum(dim=(0, 2, 3)) + target_one_hot.sum(dim=(0, 2, 3))
+        for c in range(1, num_classes):  # <-- ignore background class 0
+            pred_c = pred_soft[:, c]
+            target_c = target_one_hot[:, c]
 
-        dice = (2.0 * intersection + self.eps) / (union + self.eps)
-        gdice = 1.0 - torch.sum(w * dice) / torch.sum(w)
+            intersection = (pred_c * target_c).sum()
+            union = pred_c.sum() + target_c.sum()
 
-        return gdice
+            dice = (2 * intersection + self.eps) / (union + self.eps)
+            dice_per_class.append(1 - dice)
+
+        return torch.mean(torch.stack(dice_per_class))
 
 
 class FocalLoss(nn.Module):

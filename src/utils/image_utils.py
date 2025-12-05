@@ -1,6 +1,6 @@
 import os
 from pathlib import Path
-
+from src.config_load.data_load import *
 
 
 def get_file_from_modality(patient_dir: Path, modality: str) -> Path:
@@ -43,9 +43,8 @@ def get_all_file_types() -> list[str]:
     :return: List of all modalities that exist across all splits
     """
 
-    config: dict = load_dataset_config()
-    raw_dir: str = config["data"]["raw"]["raw_dir"]
-    raw_path: Path = Path(raw_dir)
+    config: DatasetConfig = load_dataset_config()
+    raw_path: Path = Path(config.raw_dirs.raw_dir)
 
     if not raw_path.exists():
         raise FileNotFoundError(f"[ERROR] Raw data directory does not exist: {raw_path}")

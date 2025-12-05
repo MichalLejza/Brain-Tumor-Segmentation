@@ -89,14 +89,11 @@ def build_scheduler(optimizer: torch.optim.Optimizer, scheduler_config: Schedule
     """
     if scheduler_config.type in ("none", "null", "off"):
         return None
-    if scheduler_config.type == "reduce_lr_on_plateau":
-        factor = scheduler_config.factor
-        patience = scheduler_config.patience
-        min_lr = scheduler_config.min_lr
-        return torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=factor, patience=patience, min_lr=min_lr)
-    if scheduler_config.type == "step_lr":
-        step_size = scheduler_config.step_size
-        gamma = scheduler_config.gamma
-        return torch.optim.lr_scheduler.StepLR(optimizer, step_size=step_size, gamma=gamma)
-
+    if scheduler_config.type == "cosine_warm_restarts":
+        return torch.optim.lr_scheduler.CosineAnnealingWarmRestarts(
+            optimizer,
+            T_0=scheduler_config.t0,
+            T_mult=scheduler_config.t_mult,
+            eta_min=float(scheduler_config.min_lr)
+        )
     raise ValueError(f"Unknown scheduler type '{scheduler_config.type}'.")
