@@ -29,14 +29,22 @@ train_transform:
     width: 224
   - name: RandomHorizontalFlip
     p: 0.5
-  - name: RandomVerticalFlip
-    p: 0.5
   - name: RandomRotation
     degrees: 10
   - name: Normalize
     p_min: 0.5
     p_max: 99.5
     eps: 1e-8
+  - name: GaussianNoise
+    mean: 0.0
+    std: 0.05
+  - name: GaussianBlur
+    kernel_size: 5
+    sigma: 1.0
+  - name: GammaCorrection
+    gamma_range: (0.7, 1.5)
+  - name: BiasFieldAugmentation
+    alpha: 0.5
 
 val_transform:
   - name: ToTensor

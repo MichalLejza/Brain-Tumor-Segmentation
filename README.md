@@ -7,7 +7,6 @@ The goal is to build a modular, reproducible machine learning pipeline — from 
 
 ## TODO
 - Wizualizacja danych
-- Testy Transforms
 
 
 - Dodanie do MLFlow dodatkowych wykresów

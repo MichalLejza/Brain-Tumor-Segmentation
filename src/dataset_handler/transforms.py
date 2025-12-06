@@ -11,7 +11,7 @@ from src.config_load.data_load import TransformsList
 class GaussianNoise:
     def __init__(self, mean: float = 0.0, std: float = 0.05):
         """
-        Additive Gaussian noise applied only to the image tensor. Mask is returned unchanged.
+        Additive Gaussian noise applied only to the image tensor. Mask is unchanged.
 
         :param mean: Mean of the Gaussian noise.
         :param std:  Standard deviation of the noise.
@@ -20,11 +20,21 @@ class GaussianNoise:
         self.std = std
 
     def __call__(self, img: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
+        """
+
+        :param img:
+        :param mask:
+        :return:
+        """
         noise = torch.randn_like(img) * self.std + self.mean
         img_noisy = img + noise
         return img_noisy, mask
 
-    def __repr__(self):
+    def __repr__(self) -> str:
+        """
+
+        :return:
+        """
         return f"GaussianNoise(mean={self.mean}, std={self.std})"
 
 
@@ -40,6 +50,12 @@ class GaussianBlur:
         self.sigma = [sigma, sigma]
 
     def __call__(self, img: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
+        """
+
+        :param img:
+        :param mask:
+        :return:
+        """
         blurred = F.gaussian_blur(img, kernel_size=self.kernel_size, sigma=self.sigma)
         return blurred, mask
 
@@ -57,7 +73,13 @@ class GammaCorrection:
         """
         self.gamma_range = gamma_range
 
-    def __call__(self, img: torch.Tensor, mask: torch.Tensor | None = None):
+    def __call__(self, img: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
+        """
+
+        :param img:
+        :param mask:
+        :return:
+        """
         gamma = torch.empty(1).uniform_(*self.gamma_range).item()
         img_min = img.min()
         img_max = img.max()
@@ -83,15 +105,21 @@ class BiasFieldAugmentation:
         """
         self.alpha = alpha
 
-    def __call__(self, img: torch.Tensor, mask: torch.Tensor | None = None):
-        modalities, height, width = img.shape
+    def __call__(self, image: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
+        """
 
-        field = torch.randn(modalities, height // 32, width // 32, device=img.device)
+        :param image:
+        :param mask:
+        :return:
+        """
+        modalities, height, width = image.shape
+
+        field = torch.randn(modalities, height // 32, width // 32, device=image.device)
         field = nnF.interpolate(field.unsqueeze(1), size=(height, width), mode='bilinear', align_corners=False)
         field = field.squeeze(1)
         field = torch.exp(self.alpha * field)
 
-        img_aug = img * field
+        img_aug = image * field
 
         return img_aug, mask
 
@@ -108,7 +136,7 @@ class Resize:
         - The mask is resized using nearest-neighbor interpolation.
 
         :param height: Target height of the output image/mask.
-        :param width:  Target width of the output image/mask.
+        :param width: Target width of the output image/mask.
         """
         self.size = [height, width]
 
@@ -145,21 +173,21 @@ class RandomVerticalFlip:
         """
         self.probability = probability
 
-    def __call__(self, img: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
+    def __call__(self, image: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
         """
         Apply a vertical flip to both image and mask.
 
-        :param img: Image tensor of shape (C, H, W).
+        :param image: Image tensor of shape (C, H, W).
         :param mask: Segmentation mask tensor of shape (1, H, W).
         :return: tuple(flipped or original image, flipped or original mask) | tuple(flipped or original image, None)
         """
         # Apply flip based on probability
         if random.random() < self.probability:
-            img = f.vflip(img)
+            image = f.vflip(image)
             if mask is not None:
                 mask = f.vflip(mask)
 
-        return img, mask
+        return image, mask
 
     def __repr__(self):
         """
@@ -177,21 +205,21 @@ class RandomHorizontalFlip:
         """
         self.probability = probability
 
-    def __call__(self, img: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
+    def __call__(self, image: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
         """
         Apply a horizontal flip to both image and mask.
 
-        :param img:  Image tensor of shape (C, H, W).
+        :param image:  Image tensor of shape (C, H, W).
         :param mask: Segmentation mask tensor of shape (1, H, W).
         :return: tuple(flipped or original image, flipped or original mask) | tuple(flipped or original image, None)
         """
         # Apply flip based on probability
         if random.random() < self.probability:
-            img = f.hflip(img)
+            image = f.hflip(image)
             if mask is not None:
                 mask = f.hflip(mask)
 
-        return img, mask
+        return image, mask
 
     def __repr__(self):
         """
