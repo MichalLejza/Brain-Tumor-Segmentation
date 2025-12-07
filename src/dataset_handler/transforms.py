@@ -65,14 +65,14 @@ class GaussianBlur:
 
 
 class GammaCorrection:
-    def __init__(self, gamma_range=(0.7, 1.5)):
+    def __init__(self, gamma_range=[0.7, 1.5]):
         """
         Non-linear intensity transformation: img_out = img ** gamma.
         Operates on normalized images.
 
         :param gamma_range: Range from which gamma is sampled.
         """
-        self.gamma_range = gamma_range
+        self.gamma_range: list[float] = gamma_range
 
     def __call__(self, img: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
         """
