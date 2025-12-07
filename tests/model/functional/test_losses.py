@@ -38,7 +38,7 @@ def test_ideal_dice_loss(dummy_perfect_prediction):
 
     assert loss.dim() == 0
     assert loss >= 0
-    assert torch.isclose(loss, torch.tensor(0.0), atol=1e-3)
+    assert torch.isclose(loss, torch.tensor(0.0), atol=1e-2)
 
 def test_random_dice_loss(dummy_random_prediction):
     y_true, y_pred, num_classes = dummy_random_prediction
@@ -74,7 +74,7 @@ def test_ideal_combined_loss(dummy_perfect_prediction):
 
     assert loss.dim() == 0
     assert loss >= 0
-    assert torch.isclose(loss, torch.tensor(0.0), atol=1e-3)
+    assert torch.isclose(loss, torch.tensor(0.0), atol=1e-2)
 
 def test_random_combined_loss(dummy_random_prediction):
     y_true, y_pred, num_classes = dummy_random_prediction

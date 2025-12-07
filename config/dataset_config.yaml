@@ -42,7 +42,7 @@ train_transform:
     kernel_size: 5
     sigma: 1.0
   - name: GammaCorrection
-    gamma_range: (0.7, 1.5)
+    gamma_range: [0.7, 1.5]
   - name: BiasFieldAugmentation
     alpha: 0.5
 
