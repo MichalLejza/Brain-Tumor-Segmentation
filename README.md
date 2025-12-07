@@ -6,14 +6,12 @@ The goal is to build a modular, reproducible machine learning pipeline — from 
 ---
 
 ## TODO
-- Wizualizacja danych
-
-
 - Dodanie do MLFlow dodatkowych wykresów
 - Dodanie do MLFlow funkcji zapisującej wszystkie dane
 - Dodanie MLFlow do pętli treningowej
 - Pobieranie danych, wag z MLFlow
 - Notatnik z kontynuacją treningu
+- Wizualizacja danych
 
 
 - Komentarze dla model/core

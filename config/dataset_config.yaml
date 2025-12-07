@@ -18,8 +18,8 @@ sample_paths:
   test_dir: '/home/michal/data/MRI/samples/test'
 
 dataset_percent:
-  train: 0.8
-  val: 1.0
+  train: 0.05
+  val: 0.5
   test: 1.0
 
 train_transform:

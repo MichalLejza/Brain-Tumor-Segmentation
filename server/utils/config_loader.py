@@ -1,9 +1,6 @@
 from dataclasses import dataclass
-from pathlib import Path
 
 import yaml
-
-CONFIG_PATH = PROJECT_ROOT = Path(__file__).resolve().parents[2] / 'config' / 'mlflow_config.yaml'
 
 
 @dataclass
@@ -77,24 +74,20 @@ class ArtifactStructureConfig:
 class MLFlowConfig:
     tracking_uri: str
     artifact_root: str
-
     server: ServerConfig
     experiment: ExperimentConfig
     run: RunConfig
-
     logging: LoggingConfig
     metrics: MetricConfig
     weights: WeightsConfig
-
     model_logging: ModelLoggingConfig
     training: TrainingLoggingConfig
-
     artifacts: ArtifactsConfig
     artifact_structure: ArtifactStructureConfig
 
 
-def load_mlflow_config() -> MLFlowConfig:
-    with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+def load_mlflow_config(config_path: str) -> MLFlowConfig:
+    with open(config_path, "r", encoding="utf-8") as f:
         raw = yaml.safe_load(f)
 
     cfg = MLFlowConfig(

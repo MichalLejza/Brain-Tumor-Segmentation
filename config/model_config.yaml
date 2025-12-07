@@ -24,6 +24,8 @@ metrics:
   - "iou_score"
   - "specificity"
   - "recall"
+  - "hd95"
+  - "precision"
 
 optimizer:
   type: "adam"

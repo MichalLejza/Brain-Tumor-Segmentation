@@ -32,15 +32,22 @@ class Trainer:
 
     def train_one_epoch(self, data_loader):
         self.model.train()
-        running_loss = 0.0
-        metrics_sum = {name: 0.0 for name in self.metrics}
-        total_batches = len(data_loader)
+
+        running_loss: float = 0.0
+        total_batches: int = len(data_loader)
+
+        metrics_sum = {name: {"mean": 0.0, "per_class": {}} for name in self.metrics}
+        sample_num_classes = None
 
         index: float = 1.0
         pbar = tqdm(data_loader, desc="Training", leave=False)
         for images, masks in pbar:
+
             images = images.to(self.device)
             masks = masks.to(self.device)
+
+            if sample_num_classes is None:
+                sample_num_classes = self.model(images).size(1)
 
             self.optimizer.zero_grad()
 
@@ -55,22 +62,39 @@ class Trainer:
             running_loss += loss.item()
 
             with torch.no_grad():
-                for name, metric_function in self.metrics.items():
-                    metric_value = metric_function(outputs, masks, num_classes=outputs.size(1))
-                    metrics_sum[name] += metric_value.item()
+                for metric_name, metric_function in self.metrics.items():
+
+                    metric_dict = metric_function(outputs, masks, num_classes=sample_num_classes)
+                    mean_value = float(metric_dict["mean"])
+                    metrics_sum[metric_name]["mean"] += mean_value
+
+                    for cls_idx, cls_value in metric_dict["per_class"].items():
+                        cls_value = float(cls_value)
+                        if cls_idx not in metrics_sum[metric_name]["per_class"]:
+                            metrics_sum[metric_name]["per_class"][cls_idx] = 0.0
+                        metrics_sum[metric_name]["per_class"][cls_idx] += cls_value
+
             pbar.set_postfix({"loss": running_loss / index})
             index += 1.0
 
-
         epoch_loss = running_loss / total_batches
-        epoch_metrics = {name: value / total_batches for name, value in metrics_sum.items()}
+
+        epoch_metrics = {}
+        for name in self.metrics:
+            per_class_avg = {cls: total / total_batches for cls, total in metrics_sum[name]["per_class"].items()}
+            mean_avg = metrics_sum[name]["mean"] / total_batches
+            epoch_metrics[name] = {"mean": mean_avg, "per_class": per_class_avg}
+
         return epoch_loss, epoch_metrics
 
     def validate_one_epoch(self, data_loader):
         self.model.eval()
-        running_loss = 0.0
-        metrics_sum = {name: 0.0 for name in self.metrics}
-        total_batches = len(data_loader)
+
+        running_loss: float = 0.0
+        total_batches: int = len(data_loader)
+
+        metrics_sum = {name: {"mean": 0.0, "per_class": {}} for name in self.metrics}
+        sample_num_classes = None
 
         with torch.no_grad():
             pbar = tqdm(data_loader, desc="Validating", leave=False)
@@ -78,20 +102,38 @@ class Trainer:
                 images = images.to(self.device)
                 masks = masks.to(self.device)
 
+                if sample_num_classes is None:
+                    sample_num_classes = self.model(images).size(1)
+
                 with torch.amp.autocast("cuda", enabled=self.mixed_precision):
                     outputs = self.model(images)
                     loss = self.loss_function(outputs, masks)
+
                 running_loss += loss.item()
 
-                for name, metric_function in self.metrics.items():
-                    metric_value = metric_function(outputs, masks, num_classes=outputs.size(1))
-                    metrics_sum[name] += metric_value.item()
+                for metric_name, metric_function in self.metrics.items():
+
+                    metric_dict = metric_function(outputs, masks, num_classes=sample_num_classes)
+                    mean_value = float(metric_dict["mean"])
+                    metrics_sum[metric_name]["mean"] += mean_value
+
+                    for cls_idx, cls_value in metric_dict["per_class"].items():
+                        cls_value = float(cls_value)
+                        if cls_idx not in metrics_sum[metric_name]["per_class"]:
+                            metrics_sum[metric_name]["per_class"][cls_idx] = 0.0
+                        metrics_sum[metric_name]["per_class"][cls_idx] += cls_value
+
         epoch_loss = running_loss / total_batches
-        epoch_metrics = {name: value / total_batches for name, value in metrics_sum.items()}
+
+        epoch_metrics = {}
+        for name in self.metrics:
+            per_class_avg = {cls: total / total_batches for cls, total in metrics_sum[name]["per_class"].items()}
+            mean_avg = metrics_sum[name]["mean"] / total_batches
+            epoch_metrics[name] = {"mean": mean_avg, "per_class": per_class_avg}
+
         return epoch_loss, epoch_metrics
 
     def fit(self, train_loader, val_loader, epochs: int):
-
         metric_names = list(self.metrics.keys())
 
         for epoch in range(1, epochs + 1):
@@ -100,19 +142,21 @@ class Trainer:
             train_loss, train_metrics = self.train_one_epoch(train_loader)
             val_loss, val_metrics = self.validate_one_epoch(val_loader)
 
-            train_metrics_str = " | ".join(
-                f"{m}: {train_metrics.get(m, float('nan')):.4f}"
-                for m in metric_names
-            )
+            train_metrics_str = " | ".join(f"{name}: {train_metrics[name]['mean']:.4f}" for name in metric_names)
+
+            val_metrics_str = " | ".join(f"{name}: {val_metrics[name]['mean']:.4f}" for name in metric_names)
 
             print(f"[TRAIN] loss: {train_loss:.4f} | {train_metrics_str}")
-
-            val_metrics_str = " | ".join(
-                f"{m}: {val_metrics.get(m, float('nan')):.4f}"
-                for m in metric_names
-            )
-
             print(f"[VAL]   loss: {val_loss:.4f} | {val_metrics_str}")
+
+            print("\n--- Per-class metrics ---")
+
+            for metric_name in metric_names:
+                print(f"\n{metric_name.upper()}:")
+                per_class_dict = val_metrics[metric_name]["per_class"]
+
+                for cls_idx, cls_value in per_class_dict.items():
+                    print(f"   Class {cls_idx}: {cls_value:.4f}")
 
             if self.scheduler is not None:
                 if isinstance(self.scheduler, torch.optim.lr_scheduler.ReduceLROnPlateau):
@@ -121,19 +165,8 @@ class Trainer:
                     self.scheduler.step()
 
             current_lr = self.optimizer.param_groups[0]["lr"]
-            print(f"Current LR: {current_lr:.6e}")
-
-            if metric_names:
-                main_metric = metric_names[0]
-                val_score = val_metrics.get(main_metric, float("-inf"))
-            else:
-                val_score = -val_loss
-
-            if val_score > self.best_val_score:
-                self.best_val_score = val_score
-
+            print(f"\nCurrent LR: {current_lr:.6e}")
         print("\nTraining complete.")
-        print(f"Best validation metric: {self.best_val_score:.4f}")
 
     def run_inference(self, image: torch.Tensor) -> torch.Tensor:
         self.model.eval()
