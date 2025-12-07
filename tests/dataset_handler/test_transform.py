@@ -25,6 +25,10 @@ def sample_transforms_list():
         {"name": "RandomHorizontalFlip", "probability": 1.0},
         {"name": "RandomRotation", "degrees": 10},
         {"name": "Normalize", "p_min": 1, "p_max": 99},
+        {"name": "GaussianNoise", "mean": 0.0, "std": 0.0},
+        {"name": "GaussianBlur", "kernel_size": 5, "sigma": 0.1},
+        {"name": "GammaCorrection", "gamma_range": (0.7, 1.5)},
+        {"name": "BiasFieldAugmentation", "alpha": 0.5},
     ])
     return transforms_list
 
@@ -198,7 +202,7 @@ def test_normalize_without_mask(sample_image_pytorch):
     assert mask is None
 
 
-def test_gaussian_noise_changes_image(sample_image_pytorch, sample_mask_pytorch):
+def test_gaussian_noise_with_mask(sample_image_pytorch, sample_mask_pytorch):
     transform = GaussianNoise(mean=0.0, std=0.05)
     out_img, out_mask = transform(sample_image_pytorch.clone(), sample_mask_pytorch.clone())
 
@@ -216,7 +220,7 @@ def test_gaussian_noise_works_without_mask(sample_image_pytorch):
     assert out_mask is None
 
 
-def test_gaussian_blur_changes_image(sample_image_pytorch, sample_mask_pytorch):
+def test_gaussian_blur_with_mask(sample_image_pytorch, sample_mask_pytorch):
     transform = GaussianBlur(kernel_size=5, sigma=1.0)
     out_img, out_mask = transform(sample_image_pytorch.clone(), sample_mask_pytorch.clone())
     assert out_img.shape == sample_image_pytorch.shape
@@ -232,7 +236,7 @@ def test_gaussian_blur_without_mask(sample_image_pytorch):
     assert out_mask is None
 
 
-def test_gamma_correction_valid_output(sample_image_pytorch, sample_mask_pytorch):
+def test_gamma_correction_with_mask(sample_image_pytorch, sample_mask_pytorch):
     transform = GammaCorrection(gamma_range=(0.5, 1.5))
     out_img, out_mask = transform(sample_image_pytorch.clone(), sample_mask_pytorch.clone())
 
@@ -250,7 +254,7 @@ def test_gamma_correction_without_mask(sample_image_pytorch):
     assert out_mask is None
 
 
-def test_bias_field_valid_output(sample_image_pytorch, sample_mask_pytorch):
+def test_bias_field_with_mask(sample_image_pytorch, sample_mask_pytorch):
     transform = BiasFieldAugmentation(alpha=0.5)
     out_img, out_mask = transform(sample_image_pytorch.clone(), sample_mask_pytorch.clone())
 
@@ -278,6 +282,10 @@ def test_transform_initialization(sample_transforms_list):
     assert isinstance(pipeline.transforms[2], RandomHorizontalFlip)
     assert isinstance(pipeline.transforms[3], RandomRotation)
     assert isinstance(pipeline.transforms[4], Normalize)
+    assert isinstance(pipeline.transforms[5], GaussianNoise)
+    assert isinstance(pipeline.transforms[6], GaussianBlur)
+    assert isinstance(pipeline.transforms[7], GammaCorrection)
+    assert isinstance(pipeline.transforms[8], BiasFieldAugmentation)
 
 
 def test_transforms_with_mask(sample_transforms_list, sample_image_pytorch, sample_mask_pytorch):

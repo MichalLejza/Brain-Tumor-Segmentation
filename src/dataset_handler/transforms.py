@@ -16,23 +16,22 @@ class GaussianNoise:
         :param mean: Mean of the Gaussian noise.
         :param std:  Standard deviation of the noise.
         """
-        self.mean = mean
-        self.std = std
+        self.mean: float = mean
+        self.std: float = std
 
     def __call__(self, img: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
         """
-
-        :param img:
-        :param mask:
-        :return:
+        :param img: Image tensor or shape (C, H, W)
+        :param mask: Segmentation mask tensor of shape (1, H, W), can be None
+        :return: tuple(changed_img, mask)
         """
-        noise = torch.randn_like(img) * self.std + self.mean
-        img_noisy = img + noise
+        noise: torch.Tensor = torch.randn_like(img) * self.std + self.mean
+        img_noisy: torch.Tensor = img + noise
         return img_noisy, mask
 
     def __repr__(self) -> str:
         """
-
+        String representation of Transform.
         :return:
         """
         return f"GaussianNoise(mean={self.mean}, std={self.std})"
@@ -46,20 +45,22 @@ class GaussianBlur:
         :param kernel_size: Size of the Gaussian kernel (odd number).
         :param sigma: Standard deviation of the Gaussian.
         """
-        self.kernel_size = [kernel_size, kernel_size]
-        self.sigma = [sigma, sigma]
+        self.kernel_size: list[int] = [kernel_size, kernel_size]
+        self.sigma: list[float] = [sigma, sigma]
 
     def __call__(self, img: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
         """
-
-        :param img:
-        :param mask:
-        :return:
+        :param img: Image tensor of shape (C, H, W)
+        :param mask: Segmentation mask tensor of shape (1, H, W), can be None
+        :return: tuple (changed_img, mask)
         """
-        blurred = F.gaussian_blur(img, kernel_size=self.kernel_size, sigma=self.sigma)
+        blurred: torch.Tensor = F.gaussian_blur(img, kernel_size=self.kernel_size, sigma=self.sigma)
         return blurred, mask
 
-    def __repr__(self):
+    def __repr__(self) -> str:
+        """
+        String representation of Transform.
+        """
         return f"GaussianBlur(kernel_size={self.kernel_size}, sigma={self.sigma})"
 
 
@@ -75,24 +76,27 @@ class GammaCorrection:
 
     def __call__(self, img: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
         """
-
-        :param img:
-        :param mask:
-        :return:
+        :param img: Image tensor of shape (C, H, W)
+        :param mask: Segmentation mask tensor of shape (1, H, W), can be None
+        :return: tuple(changed_img, mask)
         """
-        gamma = torch.empty(1).uniform_(*self.gamma_range).item()
-        img_min = img.min()
-        img_max = img.max()
+        gamma: float = torch.empty(1).uniform_(*self.gamma_range).item()
+        img_min: torch.Tensor = img.min()
+        img_max: torch.Tensor = img.max()
+
         if img_max - img_min < 1e-8:
             return img, mask
 
-        img_norm = (img - img_min) / (img_max - img_min)
-        img_gamma = img_norm ** gamma
-        img_out = img_gamma * (img_max - img_min) + img_min
+        img_norm: torch.Tensor = (img - img_min) / (img_max - img_min)
+        img_gamma: torch.Tensor = img_norm ** gamma
+        img_out: torch.Tensor = img_gamma * (img_max - img_min) + img_min
 
         return img_out, mask
 
-    def __repr__(self):
+    def __repr__(self) -> str:
+        """
+        String representation of Transform.
+        """
         return f"GammaCorrection(gamma_range={self.gamma_range})"
 
 
@@ -103,27 +107,29 @@ class BiasFieldAugmentation:
 
         :param alpha: Strength of the bias field.
         """
-        self.alpha = alpha
+        self.alpha: float = alpha
 
     def __call__(self, image: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
         """
-
-        :param image:
-        :param mask:
+        :param image: Image tensor of shape (C, H, W)
+        :param mask: Segmentation mask tensor of shape (1, H, W), can be None
         :return:
         """
         modalities, height, width = image.shape
 
-        field = torch.randn(modalities, height // 32, width // 32, device=image.device)
+        field: torch.Tensor = torch.randn(modalities, height // 32, width // 32, device=image.device)
         field = nnF.interpolate(field.unsqueeze(1), size=(height, width), mode='bilinear', align_corners=False)
         field = field.squeeze(1)
         field = torch.exp(self.alpha * field)
 
-        img_aug = image * field
+        img_aug: torch.Tensor = image * field
 
         return img_aug, mask
 
-    def __repr__(self):
+    def __repr__(self) -> str:
+        """
+        String representation of Transform.
+        """
         return f"BiasFieldAugmentation(alpha={self.alpha})"
 
 
@@ -138,7 +144,7 @@ class Resize:
         :param height: Target height of the output image/mask.
         :param width: Target width of the output image/mask.
         """
-        self.size = [height, width]
+        self.size: list[int] = [height, width]
 
     def __call__(self, image: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
         """
@@ -171,7 +177,7 @@ class RandomVerticalFlip:
 
         :param probability: Probability of applying the vertical flip.
         """
-        self.probability = probability
+        self.probability: float = probability
 
     def __call__(self, image: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
         """
@@ -183,13 +189,13 @@ class RandomVerticalFlip:
         """
         # Apply flip based on probability
         if random.random() < self.probability:
-            image = f.vflip(image)
+            image: torch.Tensor = f.vflip(image)
             if mask is not None:
-                mask = f.vflip(mask)
+                mask: torch.Tensor = f.vflip(mask)
 
         return image, mask
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         """
         String representation of Transform.
         """
@@ -203,7 +209,7 @@ class RandomHorizontalFlip:
 
         :param probability: Probability of applying the horizontal flip.
         """
-        self.probability = probability
+        self.probability: float = probability
 
     def __call__(self, image: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
         """
@@ -215,9 +221,9 @@ class RandomHorizontalFlip:
         """
         # Apply flip based on probability
         if random.random() < self.probability:
-            image = f.hflip(image)
+            image: torch.Tensor = f.hflip(image)
             if mask is not None:
-                mask = f.hflip(mask)
+                mask: torch.Tensor = f.hflip(mask)
 
         return image, mask
 
@@ -241,7 +247,7 @@ class RandomRotation:
 
         :param degrees: Maximum absolute rotation angle in degrees.
         """
-        self.degrees = degrees
+        self.degrees: int = degrees
 
     def __call__(self, img: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
         """
@@ -252,18 +258,18 @@ class RandomRotation:
         :return: tuple(rotated image, rotated mask) | tuple(rotated image, None)
         """
         # Sample a random angle from the uniform range [-degrees, degrees]
-        angle = random.uniform(-self.degrees, self.degrees)
+        angle: float = random.uniform(-self.degrees, self.degrees)
 
         # Rotate image with bilinear interpolation (smooth values)
-        img = f.rotate(img, angle, interpolation=InterpolationMode.BILINEAR)
+        img: torch.Tensor = f.rotate(img, angle, interpolation=InterpolationMode.BILINEAR)
 
         # Rotate mask with nearest interpolation (preserves labels)
         if mask is not None:
-            mask = f.rotate(mask, angle, interpolation=InterpolationMode.NEAREST)
+            mask: torch.Tensor = f.rotate(mask, angle, interpolation=InterpolationMode.NEAREST)
 
         return img, mask
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         """
         String representation of Transform.
         """
@@ -284,12 +290,12 @@ class ToTensor:
         """
         # Convert image to float32 tensor
         if isinstance(img, np.ndarray):
-            img = torch.from_numpy(img).float()
+            img: torch.Tensor = torch.from_numpy(img).float()
 
         # Convert mask to long tensor (class labels)
         if mask is not None:
             if isinstance(mask, np.ndarray):
-                mask = torch.from_numpy(mask).long()
+                mask: torch.Tensor = torch.from_numpy(mask).long()
 
         return img, mask
 
@@ -327,17 +333,17 @@ class Normalize:
         :param mask: Segmentation mask (returned unchanged).
         :return: tuple(normalized image, mask) | tuple(normalized image, None)
         """
-        img = img.float()
+        img: torch.Tensor = img.float()
         modalities, height, width = img.shape
 
         # Output tensor (same shape and dtype)
         output_tensor: torch.Tensor = torch.zeros_like(img)
 
         for modality in range(modalities):
-            channel = img[modality]
+            channel: torch.Tensor = img[modality]
 
             # Select non-zero voxels
-            non_zero_voxels = channel[channel > 0]
+            non_zero_voxels: torch.Tensor = channel[channel > 0]
 
             # If the channel contains no foreground voxels, skip normalization
             if non_zero_voxels.numel() == 0:
@@ -345,25 +351,25 @@ class Normalize:
                 continue
 
             # Compute percentiles only on non-zero voxels
-            lower = torch.quantile(non_zero_voxels, self.percentile_min / 100)
-            upper = torch.quantile(non_zero_voxels, self.percentile_max / 100)
+            lower: torch.Tensor = torch.quantile(non_zero_voxels, self.percentile_min / 100)
+            upper: torch.Tensor = torch.quantile(non_zero_voxels, self.percentile_max / 100)
 
             # Apply percentile clipping
-            channel = torch.clamp(channel, lower, upper)
+            channel: torch.Tensor = torch.clamp(channel, lower, upper)
 
             # Recompute non-zero mask after clipping
-            non_zero_voxels = channel[channel > 0]
+            non_zero_voxels: torch.Tensor = channel[channel > 0]
 
             # Compute statistics on foreground only
-            mean = non_zero_voxels.mean()
-            std = non_zero_voxels.std()
+            mean: torch.Tensor = non_zero_voxels.mean()
+            std: torch.Tensor = non_zero_voxels.std()
 
             # Avoid division by zero
             if std < self.epsilon:
-                std = self.epsilon
+                std = torch.tensor(self.epsilon, dtype=torch.float)
 
             # Z-score normalization
-            channel = (channel - mean) / std
+            channel: torch.Tensor = (channel - mean) / std
             output_tensor[modality] = channel
 
         return output_tensor, mask  # mask is returned unchanged
