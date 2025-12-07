@@ -1,5 +1,5 @@
 import argparse
-from server.utils.utils import load_mlflow_config
+from server.utils.config_loader import load_mlflow_config
 from server.server_creation import start_mlflow_server
 
 
@@ -20,7 +20,6 @@ def main():
     print(config)
     print("===================================\n")
 
-    # Start server
     try:
         start_mlflow_server(config)
     except Exception as e:

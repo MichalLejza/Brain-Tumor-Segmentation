@@ -1,24 +1,16 @@
+import os
+
 import torch
 from torch import nn
 from tqdm import tqdm
 from src.config_load.model_load import Training
+from server.loggers.metrics_logger import MetricsLogger
+from server.loggers.weights_logger import WeightsLogger
 
 
 class Trainer:
     def __init__(self, model: nn.Module, optimizer: torch.optim.Optimizer, loss_function: nn.Module, metrics: dict,
-                 device: str, scheduler = None, mixed_precision: bool = True, weights_path: str = None) -> None:
-        """
-
-        :param model:
-        :param optimizer:
-        :param loss_function:
-        :param metrics:
-        :param device:
-        :param scheduler:
-        :param mixed_precision:
-        :param weights_path:
-        """
-
+                 device: str, scheduler = None, mixed_precision: bool = True, weights_path: str = None, start_epoch: int = 1) -> None:
         self.device = torch.device(device)
         self.model = model.to(self.device)
         self.optimizer = optimizer
@@ -29,6 +21,30 @@ class Trainer:
         self.weights_path = weights_path
         self.scaler = torch.amp.GradScaler(device=device, enabled=mixed_precision)
         self.best_val_score = 0.0
+        self.start_epoch: int = start_epoch
+
+    def save_checkpoint(self, epoch: int, path: str):
+        checkpoint = {
+            "epoch": epoch,
+            "model": self.model.state_dict(),
+            "optimizer": self.optimizer.state_dict(),
+            "scaler": self.scaler.state_dict() if self.scaler else None,
+            "scheduler": self.scheduler.state_dict() if self.scheduler else None,
+        }
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        torch.save(checkpoint, path)
+        print(f"[CHECKPOINT] Saved: {path}")
+
+    def load_checkpoint(self, path: str) -> None:
+        checkpoint = torch.load(path, map_location=self.device)
+        self.model.load_state_dict(checkpoint["model"])
+        self.optimizer.load_state_dict(checkpoint["optimizer"])
+        if self.scaler and checkpoint.get("scaler"):
+            self.scaler.load_state_dict(checkpoint["scaler"])
+        if self.scheduler and checkpoint.get("scheduler"):
+            self.scheduler.load_state_dict(checkpoint["scheduler"])
+        self.start_epoch = checkpoint["epoch"]
+        print(f"[CHECKPOINT] Loaded checkpoint from epoch {self.start_epoch}")
 
     def train_one_epoch(self, data_loader):
         self.model.train()
@@ -133,30 +149,29 @@ class Trainer:
 
         return epoch_loss, epoch_metrics
 
-    def fit(self, train_loader, val_loader, epochs: int):
-        metric_names = list(self.metrics.keys())
+    def fit(self, train_loader, val_loader, epochs: int, metrics_logger: MetricsLogger, weights_logger: WeightsLogger):
+        history = {
+            "epoch": [],
+            "train_loss": [],
+            "val_loss": [],
+            "train_metrics": {},
+            "val_metrics": {}
+        }
 
-        for epoch in range(1, epochs + 1):
+        for metric_name in self.metrics.keys():
+            history["train_metrics"][metric_name] = []
+            history["val_metrics"][metric_name] = []
+
+        for epoch in range(self.start_epoch, epochs + self.start_epoch):
             print(f"\n===== Epoch {epoch}/{epochs} =====")
 
             train_loss, train_metrics = self.train_one_epoch(train_loader)
             val_loss, val_metrics = self.validate_one_epoch(val_loader)
 
-            train_metrics_str = " | ".join(f"{name}: {train_metrics[name]['mean']:.4f}" for name in metric_names)
-
-            val_metrics_str = " | ".join(f"{name}: {val_metrics[name]['mean']:.4f}" for name in metric_names)
-
+            train_metrics_str = " | ".join(f"{name}: {train_metrics[name]['mean']:.4f}" for name in self.metrics.keys())
+            val_metrics_str = " | ".join(f"{name}: {val_metrics[name]['mean']:.4f}" for name in self.metrics.keys())
             print(f"[TRAIN] loss: {train_loss:.4f} | {train_metrics_str}")
             print(f"[VAL]   loss: {val_loss:.4f} | {val_metrics_str}")
-
-            print("\n--- Per-class metrics ---")
-
-            for metric_name in metric_names:
-                print(f"\n{metric_name.upper()}:")
-                per_class_dict = val_metrics[metric_name]["per_class"]
-
-                for cls_idx, cls_value in per_class_dict.items():
-                    print(f"   Class {cls_idx}: {cls_value:.4f}")
 
             if self.scheduler is not None:
                 if isinstance(self.scheduler, torch.optim.lr_scheduler.ReduceLROnPlateau):
@@ -164,8 +179,30 @@ class Trainer:
                 else:
                     self.scheduler.step()
 
-            current_lr = self.optimizer.param_groups[0]["lr"]
-            print(f"\nCurrent LR: {current_lr:.6e}")
+            metrics_logger.log_all(
+                train_metrics={"loss": train_loss},
+                val_metrics={"loss": val_loss},
+                epoch=epoch
+            )
+
+            history["epoch"].append(epoch)
+            history["train_loss"].append(train_loss)
+            history["val_loss"].append(val_loss)
+            for metric_name in self.metrics.keys():
+                history["train_metrics"][metric_name].append(train_metrics[metric_name]["mean"])
+                history["val_metrics"][metric_name].append(val_metrics[metric_name]["mean"])
+
+                metrics_logger.log_all(
+                    train_metrics={metric_name: train_metrics[metric_name]["mean"]},
+                    val_metrics={metric_name: val_metrics[metric_name]["mean"]},
+                    epoch=epoch,
+                )
+
+                weights_logger.log_weights(
+                    model=self.model,
+                    epoch=epoch,
+                    metric_value=train_loss,
+                )
         print("\nTraining complete.")
 
     def run_inference(self, image: torch.Tensor) -> torch.Tensor:

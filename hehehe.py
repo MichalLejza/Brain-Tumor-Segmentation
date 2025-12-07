@@ -1,6 +1,5 @@
 import torch
 
-from server.loggers.artifacts_logger import ArtifactsManager
 from server.loggers.metrics_logger import MetricsLogger
 from server.loggers.run_logger import start_run
 from server.loggers.system_logger import SystemLogger
@@ -12,7 +11,7 @@ from server.utils.utils import load_mlflow_config
 def mlflow_pipeline():
 
     # 1) Load config
-    config = load_mlflow_config()
+    config = load_mlflow_config("/home/michal/PycharmProjects/PracaInzynierska/config/mlflow_config.yaml")
 
     # 2) Create TEST experiment
     experiment_id = get_or_create_experiment(config)
@@ -36,7 +35,6 @@ def mlflow_pipeline():
 
         metrics_logger = MetricsLogger(config)
         weights_manager = WeightsLogger(config, run_id)
-        artifacts_manager = ArtifactsManager(config)
         system_logger = SystemLogger(config)
 
         # log system info
@@ -68,15 +66,6 @@ def mlflow_pipeline():
                 epoch=epoch,
                 metric_value=val_loss  # best metric logic
             )
-
-        # Save learning curve plot
-        artifacts_manager.log_learning_curve(
-            epochs=list(range(epochs)),
-            train_loss=train_loss_hist,
-            val_loss=val_loss_hist,
-            train_dice=train_dice_hist,
-            val_dice=val_dice_hist,
-        )
 
 
 if __name__ == "__main__":
