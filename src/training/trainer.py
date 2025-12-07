@@ -1,16 +1,19 @@
+import json
 import os
+from pathlib import Path
 
 import torch
 from torch import nn
 from tqdm import tqdm
+
 from src.config_load.model_load import Training
-from server.loggers.metrics_logger import MetricsLogger
-from server.loggers.weights_logger import WeightsLogger
+from src.utils.image_utils import generate_unique_dir
 
 
 class Trainer:
     def __init__(self, model: nn.Module, optimizer: torch.optim.Optimizer, loss_function: nn.Module, metrics: dict,
-                 device: str, scheduler = None, mixed_precision: bool = True, weights_path: str = None, start_epoch: int = 1) -> None:
+                 device: str, scheduler = None, mixed_precision: bool = True, start_epoch: int = 1,
+                 experiment_name: str = "U-Net", experiments_path: str = None, load_model: bool = False) -> None:
         self.device = torch.device(device)
         self.model = model.to(self.device)
         self.optimizer = optimizer
@@ -18,22 +21,49 @@ class Trainer:
         self.metrics = metrics
         self.scheduler = scheduler
         self.mixed_precision = mixed_precision
-        self.weights_path = weights_path
         self.scaler = torch.amp.GradScaler(device=device, enabled=mixed_precision)
         self.best_val_score = 0.0
         self.start_epoch: int = start_epoch
+        self.experiment_name = experiment_name
+        self.experiments_path = experiments_path
+        if not load_model:
+            self.experiment_dir = self.create_experiment_dir()
+        else:
+            self.experiment_dir = os.path.join(self.experiments_path, self.experiment_name)
 
-    def save_checkpoint(self, epoch: int, path: str):
+    def create_experiment_dir(self):
+        self.experiment_dir = generate_unique_dir(
+            base_path=self.experiments_path,
+            name=self.experiment_name
+        )
+
+        for folder in ["weights", "metrics", "checkpoints"]:
+            Path(self.experiment_dir, folder).mkdir(parents=True, exist_ok=True)
+
+        print(f"[EXPERIMENT] Directory created at: {self.experiment_dir}")
+        return self.experiment_dir
+
+    def save_checkpoint(self, epoch: int, filename: str):
         checkpoint = {
             "epoch": epoch,
             "model": self.model.state_dict(),
             "optimizer": self.optimizer.state_dict(),
-            "scaler": self.scaler.state_dict() if self.scaler else None,
             "scheduler": self.scheduler.state_dict() if self.scheduler else None,
+            "scaler": self.scaler.state_dict() if self.scaler else None,
         }
-        os.makedirs(os.path.dirname(path), exist_ok=True)
+
+        path = Path(self.experiment_dir) / "checkpoints" / filename
         torch.save(checkpoint, path)
-        print(f"[CHECKPOINT] Saved: {path}")
+
+    def save_metrics(self, metrics: dict, epoch: int, filename: str):
+        metrics_dict = {
+            "epoch": epoch,
+            "metrics": metrics
+        }
+
+        path = Path(self.experiment_dir) / "metrics" / filename
+        with open(path, "w") as f:
+            json.dump(metrics_dict, f, indent=4)
 
     def load_checkpoint(self, path: str) -> None:
         checkpoint = torch.load(path, map_location=self.device)
@@ -43,7 +73,7 @@ class Trainer:
             self.scaler.load_state_dict(checkpoint["scaler"])
         if self.scheduler and checkpoint.get("scheduler"):
             self.scheduler.load_state_dict(checkpoint["scheduler"])
-        self.start_epoch = checkpoint["epoch"]
+        self.start_epoch = checkpoint["epoch"] + 1
         print(f"[CHECKPOINT] Loaded checkpoint from epoch {self.start_epoch}")
 
     def train_one_epoch(self, data_loader):
@@ -149,61 +179,56 @@ class Trainer:
 
         return epoch_loss, epoch_metrics
 
-    def fit(self, train_loader, val_loader, epochs: int, metrics_logger: MetricsLogger, weights_logger: WeightsLogger):
-        history = {
-            "epoch": [],
-            "train_loss": [],
-            "val_loss": [],
-            "train_metrics": {},
-            "val_metrics": {}
-        }
+    def fit(self, train_loader, val_loader, epochs: int):
+        metric_names = list(self.metrics.keys())
+        self.best_val_score = float("inf")
+        self.start_epoch = getattr(self, "start_epoch", 1)
 
-        for metric_name in self.metrics.keys():
-            history["train_metrics"][metric_name] = []
-            history["val_metrics"][metric_name] = []
-
-        for epoch in range(self.start_epoch, epochs + self.start_epoch):
+        for epoch in range(self.start_epoch, epochs + 1):
             print(f"\n===== Epoch {epoch}/{epochs} =====")
 
             train_loss, train_metrics = self.train_one_epoch(train_loader)
             val_loss, val_metrics = self.validate_one_epoch(val_loader)
 
-            train_metrics_str = " | ".join(f"{name}: {train_metrics[name]['mean']:.4f}" for name in self.metrics.keys())
-            val_metrics_str = " | ".join(f"{name}: {val_metrics[name]['mean']:.4f}" for name in self.metrics.keys())
+            train_metrics_str = " | ".join(f"{name}: {train_metrics[name]['mean']:.4f}" for name in metric_names)
+            val_metrics_str = " | ".join(f"{name}: {val_metrics[name]['mean']:.4f}" for name in metric_names)
+
             print(f"[TRAIN] loss: {train_loss:.4f} | {train_metrics_str}")
             print(f"[VAL]   loss: {val_loss:.4f} | {val_metrics_str}")
+
+            print("\n--- Per-class metrics ---")
+            for metric_name in metric_names:
+                print(f"\n{metric_name.upper()}:")
+                for cls_idx, cls_value in val_metrics[metric_name]["per_class"].items():
+                    print(f"   Class {cls_idx}: {cls_value:.4f}")
 
             if self.scheduler is not None:
                 if isinstance(self.scheduler, torch.optim.lr_scheduler.ReduceLROnPlateau):
                     self.scheduler.step(val_loss)
                 else:
                     self.scheduler.step()
+            current_lr = self.optimizer.param_groups[0]["lr"]
+            print(f"Current LR: {current_lr:.6e}")
 
-            metrics_logger.log_all(
-                train_metrics={"loss": train_loss},
-                val_metrics={"loss": val_loss},
-                epoch=epoch
-            )
+            metrics_payload = {
+                "train": {"loss": train_loss, "metrics": train_metrics},
+                "val": {"loss": val_loss, "metrics": val_metrics}
+            }
+            self.save_metrics(metrics_payload, epoch, f"epoch_{epoch}.json")
 
-            history["epoch"].append(epoch)
-            history["train_loss"].append(train_loss)
-            history["val_loss"].append(val_loss)
-            for metric_name in self.metrics.keys():
-                history["train_metrics"][metric_name].append(train_metrics[metric_name]["mean"])
-                history["val_metrics"][metric_name].append(val_metrics[metric_name]["mean"])
+            weight_path = f"epoch_{epoch}.pth"
+            torch.save(self.model.state_dict(), os.path.join(self.experiment_dir, "weights", weight_path))
 
-                metrics_logger.log_all(
-                    train_metrics={metric_name: train_metrics[metric_name]["mean"]},
-                    val_metrics={metric_name: val_metrics[metric_name]["mean"]},
-                    epoch=epoch,
-                )
+            checkpoint_name = f"checkpoint_epoch_{epoch}.pth"
+            self.save_checkpoint(epoch, checkpoint_name)
 
-                weights_logger.log_weights(
-                    model=self.model,
-                    epoch=epoch,
-                    metric_value=train_loss,
-                )
+            if val_loss < self.best_val_score:
+                self.best_val_score = val_loss
+                best_path = os.path.join(self.experiment_dir, "weights", "best_model.pth")
+                torch.save(self.model.state_dict(), best_path)
+
         print("\nTraining complete.")
+        print(f"Best validation loss: {self.best_val_score:.4f}")
 
     def run_inference(self, image: torch.Tensor) -> torch.Tensor:
         self.model.eval()

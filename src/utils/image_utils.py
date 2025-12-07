@@ -1,6 +1,28 @@
 import os
-from pathlib import Path
+
 from src.config_load.data_load import *
+
+
+def generate_unique_dir(base_path: str, name: str) -> str:
+    """
+    Generates a unique directory name if one already exists.
+    Example:
+        runs/Experiment → exists
+        runs/Experiment-1 → exists
+        runs/Experiment-2 → created
+    """
+    base = Path(base_path) / name
+    if not base.exists():
+        base.mkdir(parents=True)
+        return str(base)
+
+    counter = 1
+    while True:
+        new_dir = Path(f"{base_path}/{name}-{counter}")
+        if not new_dir.exists():
+            new_dir.mkdir(parents=True)
+            return str(new_dir)
+        counter += 1
 
 
 def get_file_from_modality(patient_dir: Path, modality: str) -> Path:
