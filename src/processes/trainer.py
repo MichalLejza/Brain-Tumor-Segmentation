@@ -11,14 +11,15 @@ from src.utils.image_utils import generate_unique_dir
 
 
 class Trainer:
-    def __init__(self, model: nn.Module, optimizer: torch.optim.Optimizer, loss_function: nn.Module, metrics: dict,
-                 device: str, scheduler = None, mixed_precision: bool = True, start_epoch: int = 1,
+    def __init__(self, model: nn.Module, optimizer: torch.optim.Optimizer, loss_function: nn.Module, train_metrics: dict,
+                 val_metrics: dict, device: str, scheduler = None, mixed_precision: bool = True, start_epoch: int = 1,
                  experiment_name: str = "U-Net", experiments_path: str = None, load_model: bool = False) -> None:
         self.device = torch.device(device)
         self.model = model.to(self.device)
         self.optimizer = optimizer
         self.loss_function = loss_function
-        self.metrics = metrics
+        self.train_metrics = train_metrics
+        self.val_metrics = val_metrics
         self.scheduler = scheduler
         self.mixed_precision = mixed_precision
         self.scaler = torch.amp.GradScaler(device=device, enabled=mixed_precision)
@@ -83,7 +84,7 @@ class Trainer:
         running_loss: float = 0.0
         total_batches: int = len(data_loader)
 
-        metrics_sum = {name: {"mean": 0.0, "per_class": {}} for name in self.metrics}
+        metrics_sum = {name: {"mean": 0.0, "per_class": {}} for name in self.train_metrics}
         sample_num_classes = None
 
         index: float = 1.0
@@ -109,7 +110,7 @@ class Trainer:
             running_loss += loss.item()
 
             with torch.no_grad():
-                for metric_name, metric_function in self.metrics.items():
+                for metric_name, metric_function in self.train_metrics.items():
 
                     metric_dict = metric_function(outputs, masks, num_classes=sample_num_classes)
                     mean_value = float(metric_dict["mean"])
@@ -127,7 +128,7 @@ class Trainer:
         epoch_loss = running_loss / total_batches
 
         epoch_metrics = {}
-        for name in self.metrics:
+        for name in self.train_metrics:
             per_class_avg = {cls: total / total_batches for cls, total in metrics_sum[name]["per_class"].items()}
             mean_avg = metrics_sum[name]["mean"] / total_batches
             epoch_metrics[name] = {"mean": mean_avg, "per_class": per_class_avg}
@@ -140,7 +141,7 @@ class Trainer:
         running_loss: float = 0.0
         total_batches: int = len(data_loader)
 
-        metrics_sum = {name: {"mean": 0.0, "per_class": {}} for name in self.metrics}
+        metrics_sum = {name: {"mean": 0.0, "per_class": {}} for name in self.train_metrics}
         sample_num_classes = None
 
         with torch.no_grad():
@@ -158,7 +159,7 @@ class Trainer:
 
                 running_loss += loss.item()
 
-                for metric_name, metric_function in self.metrics.items():
+                for metric_name, metric_function in self.val_metrics.items():
 
                     metric_dict = metric_function(outputs, masks, num_classes=sample_num_classes)
                     mean_value = float(metric_dict["mean"])
@@ -173,7 +174,7 @@ class Trainer:
         epoch_loss = running_loss / total_batches
 
         epoch_metrics = {}
-        for name in self.metrics:
+        for name in self.train_metrics:
             per_class_avg = {cls: total / total_batches for cls, total in metrics_sum[name]["per_class"].items()}
             mean_avg = metrics_sum[name]["mean"] / total_batches
             epoch_metrics[name] = {"mean": mean_avg, "per_class": per_class_avg}
@@ -181,7 +182,7 @@ class Trainer:
         return epoch_loss, epoch_metrics
 
     def fit(self, train_loader, val_loader, epochs: int):
-        metric_names = list(self.metrics.keys())
+        metric_names = list(self.train_metrics.keys())
         self.best_val_score = float("inf")
         self.start_epoch = getattr(self, "start_epoch", 1)
 
@@ -233,19 +234,6 @@ class Trainer:
         print("\nTraining complete.")
         print(f"Best validation loss: {self.best_val_score:.4f}")
 
-    def run_inference(self, image: torch.Tensor) -> torch.Tensor:
-        self.model.eval()
-        if image.ndim == 3:
-            image = image.unsqueeze(0)
-        image = image.to(self.device)
-
-        with torch.no_grad():
-            with torch.amp.autocast("cuda", enabled=self.mixed_precision):
-                logits = self.model(image)
-
-        predictions = torch.argmax(logits, dim=1)
-        return predictions.squeeze().cpu()
-
     def print_info(self, training_config: Training) -> None:
         print("\n" + "=" * 60)
         print("                TRAINING CONFIGURATION SUMMARY")
@@ -275,7 +263,7 @@ class Trainer:
         print(f"GradScaler active:          {type(self.scaler).__name__ if self.scaler else 'None'}")
         print("\nMETRICS & LOSS:")
         print(f"Loss function:              {self.loss_function.__class__.__name__}")
-        print(f"Metrics:                    {list(self.metrics.keys())}")
+        print(f"Metrics:                    {list(self.train_metrics.keys())}")
         print("\nTRAINING INFO:")
         print(f"Epochs:                     {training_config.epochs}")
         print(f"Mixed Precision:            {training_config.mixed_precision}")

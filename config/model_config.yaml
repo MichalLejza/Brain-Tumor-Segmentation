@@ -19,7 +19,14 @@ loss:
   dice_weight: 0.6
   focal_weight: 0.4
 
-metrics:
+train_metrics:
+  - "dice_score"
+  - "iou_score"
+  - "specificity"
+  - "recall"
+  - "precision"
+
+val_metrics:
   - "dice_score"
   - "iou_score"
   - "specificity"

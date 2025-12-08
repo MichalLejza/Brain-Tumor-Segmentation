@@ -63,6 +63,7 @@ class TrainingConfig:
     activations: Activations
     loss: LossFunction
     metrics: Metrics
+    val_metrics: Metrics
     optimizer: Optimizer
     scheduler: Scheduler
     training: Training
@@ -76,7 +77,8 @@ def load_model_config() -> 'TrainingConfig':
         model=Model(**content.get('model')),
         activations=Activations(**content.get('activation')),
         loss=LossFunction(**content.get('loss')),
-        metrics=Metrics(content.get('metrics')),
+        metrics=Metrics(content.get('train_metrics')),
+        val_metrics=Metrics(content.get('val_metrics')),
         optimizer=Optimizer(**content.get('optimizer')),
         scheduler=Scheduler(**content.get('scheduler')),
         training=Training(**content.get('training'))

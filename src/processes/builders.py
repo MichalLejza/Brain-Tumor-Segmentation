@@ -10,6 +10,12 @@ from src.config_load.model_load import *
 
 
 def build_model(model_config: Model, activation_config: Activations) -> nn.Module:
+    """
+
+    :param model_config:
+    :param activation_config:
+    :return:
+    """
     return UNet(
         input_channels=model_config.input_channels,
         output_channels=model_config.output_classes,

@@ -54,7 +54,7 @@ class FocalLoss(nn.Module):
         """
         Focal Loss for multiclass segmentation.
 
-        Reduces the relative loss for well-classified pixels and focuses training
+        Reduces the relative loss for well-classified pixels and focuses processes
         on hard examples.
 
         :param gamma: Focusing parameter. Higher gamma increases emphasis on hard pixels.
