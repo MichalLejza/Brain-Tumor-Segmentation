@@ -19,7 +19,7 @@ sample_paths:
 
 dataset_percent:
   train: 0.001
-  val: 1.0
+  val: 0.01
   test: 1.0
 
 train_transform:

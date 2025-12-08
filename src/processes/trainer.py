@@ -182,7 +182,8 @@ class Trainer:
         return epoch_loss, epoch_metrics
 
     def fit(self, train_loader, val_loader, epochs: int):
-        metric_names = list(self.train_metrics.keys())
+        train_metric_names = list(self.train_metrics.keys())
+        val_metric_names = list(self.val_metrics.keys())
         self.best_val_score = float("inf")
         self.start_epoch = getattr(self, "start_epoch", 1)
 
@@ -192,23 +193,15 @@ class Trainer:
             train_loss, train_metrics = self.train_one_epoch(train_loader)
             val_loss, val_metrics = self.validate_one_epoch(val_loader)
 
-            train_metrics_str = " | ".join(f"{name}: {train_metrics[name]['mean']:.4f}" for name in metric_names)
-            val_metrics_str = " | ".join(f"{name}: {val_metrics[name]['mean']:.4f}" for name in metric_names)
+            train_metrics_str = " | ".join(f"{name}: {train_metrics[name]['mean']:.4f}" for name in train_metric_names)
+            val_metrics_str = " | ".join(f"{name}: {val_metrics[name]['mean']:.4f}" for name in val_metric_names)
 
             print(f"[TRAIN] loss: {train_loss:.4f} | {train_metrics_str}")
             print(f"[VAL]   loss: {val_loss:.4f} | {val_metrics_str}")
 
-            print("\n--- Per-class metrics ---")
-            for metric_name in metric_names:
-                print(f"\n{metric_name.upper()}:")
-                for cls_idx, cls_value in val_metrics[metric_name]["per_class"].items():
-                    print(f"   Class {cls_idx}: {cls_value:.4f}")
-
             if self.scheduler is not None:
-                if isinstance(self.scheduler, torch.optim.lr_scheduler.ReduceLROnPlateau):
-                    self.scheduler.step(val_loss)
-                else:
-                    self.scheduler.step()
+                self.scheduler.step()
+
             current_lr = self.optimizer.param_groups[0]["lr"]
             print(f"Current LR: {current_lr:.6e}")
 
