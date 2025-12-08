@@ -80,20 +80,35 @@ def build_metrics(metrics_config: Metrics) -> dict[str, Callable]:
 
     return metrics
 
-def build_scheduler(optimizer: torch.optim.Optimizer, scheduler_config: Scheduler):
+def build_scheduler(optimizer: torch.optim.Optimizer, scheduler_config: Scheduler, epochs: int, steps_per_epoch: int):
     """
 
+    :param steps_per_epoch:
+    :param epochs:
     :param optimizer:
     :param scheduler_config:
     :return:
     """
     if scheduler_config.type in ("none", "null", "off"):
         return None
+
     if scheduler_config.type == "cosine_warm_restarts":
         return torch.optim.lr_scheduler.CosineAnnealingWarmRestarts(
             optimizer,
-            T_0=scheduler_config.t0,
-            T_mult=scheduler_config.t_mult,
-            eta_min=float(scheduler_config.min_lr)
+            T_0=scheduler_config.schedulers["cosine_warm_restart"]["t0"],
+            T_mult=scheduler_config.schedulers["cosine_warm_restart"]["t_mult"],
+            eta_min=float(scheduler_config.schedulers["cosine_warm_restart"]["min_lr"])
         )
+    elif scheduler_config.type == "one_cycle":
+        return torch.optim.lr_scheduler.OneCycleLR(
+            optimizer,
+            max_lr=float(scheduler_config.schedulers["one_cycle"]["max_lr"]),
+            steps_per_epoch=steps_per_epoch,
+            epochs=epochs,
+            pct_start=scheduler_config.schedulers["one_cycle"]["pct_start"],
+            anneal_strategy="cos",
+            div_factor=scheduler_config.schedulers["one_cycle"]["div_factor"],
+            final_div_factor=float(scheduler_config.schedulers["one_cycle"]["final_div_factor"])
+        )
+
     raise ValueError(f"Unknown scheduler type '{scheduler_config.type}'.")

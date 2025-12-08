@@ -42,10 +42,17 @@ optimizer:
   momentum: 0.9
 
 scheduler:
-  type: "cosine_warm_restarts"
-  t0: 4
-  t_mult: 2
-  min_lr: 1e-6
+  type: "one_cycle"
+  schedulers:
+    cosine_warm_restart:
+      t0: 4
+      t_mult: 2
+      min_lr: 1e-6
+    one_cycle:
+      max_lr: 0.001
+      pct_start: 0.3
+      div_factor: 25
+      final_div_factor: 1e4
 
 training:
   epochs: 5

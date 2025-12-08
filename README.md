@@ -6,24 +6,41 @@ The goal is to build a modular, reproducible machine learning pipeline — from 
 ---
 
 ## TODO
-- Dodanie do MLFlow dodatkowych wykresów
-- Dodanie do MLFlow funkcji zapisującej wszystkie dane
-- Dodanie MLFlow do pętli treningowej
-- Pobieranie danych, wag z MLFlow
-- Notatnik z kontynuacją treningu
-- Wizualizacja danych
+- Stworzyć walidatora
+- Stworzyć inference
+- Wizualizacja zdjęć
+- Wizualizacja wykresów (metryk)
+- Porównanie inferencji do masek
+- Nakładanie inferencji na zdjęcie
+- Nakładanie maski na zdjęcie
 
+
+- Komentarze dla buildera
+- Testy dla buildera
+
+
+- Komentarze dla Trainera
 
 - Komentarze dla model/core
-- Komentarze dla model/functional
+
 - Komentarze dla config_load
-- Komentarze dla Dataset_handler
-- Komentarze dla preprocessing
-- Komentarze dla training
-- Komentarze dla utils
 - Testy dla config_load
-- Testy dla dataset_handler
-- Testy dla training
+- Udoskonalić configi
+
+
+- Komentarze dla Dataset_handler
+- Testy dla Dataset_handler
+
+
+- Komentarze dla preprocessing
+
+
+- Komentarze dla training
+
+
+- Komentarze dla utils
+
+
 - Puszczenie treningu
 ---
 

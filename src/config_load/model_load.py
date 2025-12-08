@@ -44,9 +44,7 @@ class Optimizer:
 @dataclass
 class Scheduler:
     type: str
-    t0: int
-    t_mult: int
-    min_lr: float
+    schedulers: dict[str, dict]
 
 @dataclass
 class Training:
@@ -85,3 +83,7 @@ def load_model_config() -> 'TrainingConfig':
     )
 
     return config
+
+if __name__ == '__main__':
+    config = load_model_config()
+    print(config.scheduler)

@@ -70,6 +70,7 @@ class Trainer:
     def load_checkpoint(self, path: str) -> None:
         checkpoint = torch.load(path, map_location=self.device)
         self.model.load_state_dict(checkpoint["model"])
+        self.best_val_score = checkpoint["best_metric"]
         self.optimizer.load_state_dict(checkpoint["optimizer"])
         if self.scaler and checkpoint.get("scaler"):
             self.scaler.load_state_dict(checkpoint["scaler"])
@@ -141,7 +142,7 @@ class Trainer:
         running_loss: float = 0.0
         total_batches: int = len(data_loader)
 
-        metrics_sum = {name: {"mean": 0.0, "per_class": {}} for name in self.train_metrics}
+        metrics_sum = {name: {"mean": 0.0, "per_class": {}} for name in self.val_metrics}
         sample_num_classes = None
 
         with torch.no_grad():
@@ -160,7 +161,6 @@ class Trainer:
                 running_loss += loss.item()
 
                 for metric_name, metric_function in self.val_metrics.items():
-
                     metric_dict = metric_function(outputs, masks, num_classes=sample_num_classes)
                     mean_value = float(metric_dict["mean"])
                     metrics_sum[metric_name]["mean"] += mean_value
@@ -174,7 +174,7 @@ class Trainer:
         epoch_loss = running_loss / total_batches
 
         epoch_metrics = {}
-        for name in self.train_metrics:
+        for name in self.val_metrics:
             per_class_avg = {cls: total / total_batches for cls, total in metrics_sum[name]["per_class"].items()}
             mean_avg = metrics_sum[name]["mean"] / total_batches
             epoch_metrics[name] = {"mean": mean_avg, "per_class": per_class_avg}
