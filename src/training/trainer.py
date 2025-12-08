@@ -43,9 +43,10 @@ class Trainer:
         print(f"[EXPERIMENT] Directory created at: {self.experiment_dir}")
         return self.experiment_dir
 
-    def save_checkpoint(self, epoch: int, filename: str):
+    def save_checkpoint(self, epoch: int, filename: str, best_metric: float):
         checkpoint = {
             "epoch": epoch,
+            "best_metric": best_metric,
             "model": self.model.state_dict(),
             "optimizer": self.optimizer.state_dict(),
             "scheduler": self.scheduler.state_dict() if self.scheduler else None,
@@ -220,12 +221,14 @@ class Trainer:
             torch.save(self.model.state_dict(), os.path.join(self.experiment_dir, "weights", weight_path))
 
             checkpoint_name = f"checkpoint_epoch_{epoch}.pth"
-            self.save_checkpoint(epoch, checkpoint_name)
+            self.save_checkpoint(epoch, checkpoint_name, val_loss)
 
             if val_loss < self.best_val_score:
                 self.best_val_score = val_loss
                 best_path = os.path.join(self.experiment_dir, "weights", "best_model.pth")
                 torch.save(self.model.state_dict(), best_path)
+                checkpoint_name = f"best_checkpoint.pth"
+                self.save_checkpoint(epoch, checkpoint_name, val_loss)
 
         print("\nTraining complete.")
         print(f"Best validation loss: {self.best_val_score:.4f}")

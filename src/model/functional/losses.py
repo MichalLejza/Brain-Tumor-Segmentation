@@ -34,23 +34,19 @@ class GeneralizedDiceLoss(nn.Module):
         # One-hot encoding of ground truth: (B, C, H, W)
         target_one_hot: torch.Tensor = F.one_hot(mask, num_classes=num_classes).permute(0, 3, 1, 2).float()
 
-        # Ignore background (class 0)
-        pred_foreground: torch.Tensor = pred_probs[:, 1:, ...]
-        target_foreground: torch.Tensor = target_one_hot[:, 1:, ...]
+        dice_per_class: list[torch.Tensor] = []
 
-        # Class weights = inverse class volumes
-        class_weights: torch.Tensor = 1.0 / (target_foreground.sum(dim=(0, 2, 3)) + self.eps)
+        for class_idx in range(1, num_classes):
+            prediction_class = pred_probs[:, class_idx]
+            mask_class = target_one_hot[:, class_idx]
 
-        # Dice numerator and denominator per class
-        intersection: torch.Tensor = (pred_foreground * target_foreground).sum(dim=(0, 2, 3))
-        union: torch.Tensor = pred_foreground.sum(dim=(0, 2, 3)) + target_foreground.sum(dim=(0, 2, 3))
+            intersection: torch.Tensor = (prediction_class * mask_class).sum()
+            union: torch.Tensor = prediction_class.sum() + mask_class.sum()
 
-        dice_score_per_class: torch.Tensor = (2.0 * intersection + self.eps) / (union + self.eps)
+            dice = (2.0 * intersection + self.eps) / (union + self.eps)
+            dice_per_class.append(1 - dice)
 
-        # Weighted generalized dice
-        generalized_dice_loss: torch.Tensor = 1.0 - ((class_weights * dice_score_per_class).sum() / (class_weights.sum() + self.eps))
-
-        return generalized_dice_loss
+        return torch.mean(torch.stack(dice_per_class))
 
 
 class FocalLoss(nn.Module):
