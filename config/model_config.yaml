@@ -108,10 +108,10 @@ optimizer:
       weight_decay: 0.0
 
 scheduler:
-  type: "one_cycle"   # Which LR scheduler to use
+  type: "cosine_warm_restart"   # Which LR scheduler to use
   schedulers:
     cosine_warm_restart:
-      t0: 4            # Number of iterations before the first restart
+      t0: 7            # Number of iterations before the first restart
       t_mult: 2        # Factor by which t0 is multiplied after each restart
       min_lr: 1e-6     # Minimum learning rate during decay
 
@@ -122,7 +122,7 @@ scheduler:
       final_div_factor: 1e4 # Minimum LR = max_lr / final_div_factor
 
 training:
-  epochs: 5              # Number of full training passes
+  epochs: 8              # Number of full training passes
   mixed_precision: true  # Enable FP16 training (faster + less memory)
   save_best_on: "dice_score" # Metric used to store best model
   early_stopping: true        # Enable early stopping mechanism

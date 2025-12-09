@@ -55,20 +55,6 @@ The goal is to build a modular, reproducible machine learning pipeline — from 
 
 ---
 
-## Project Structure
-
-PracaInzynierska/
-
-├── config/ # Configuration files (YAML)  
-├── data/ # MRI data (not tracked by Git)  
-├── src/ # Source code (data loaders, models, training)  
-├── scripts/ # CLI scripts for training & evaluation  
-├── notebooks/ # Jupyter notebooks for analysis  
-├── requirements.txt # Python dependencies  
-├── README.md # Project documentation  
-└── .gitignore # Git ignore rules
-
----
 
 ## Installation
 
