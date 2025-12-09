@@ -1,27 +1,36 @@
+# Config file for dataset structure, augmentation and dataloaders configuration
 
 raw_paths:
+  # Directory with raw MRI data before preprocessing
   raw_dir: '/home/michal/data/MRI/raw'
+  # Training dataset split
   train_dir: '/home/michal/data/MRI/raw/train'
+  # Validation dataset split
   val_dir: '/home/michal/data/MRI/raw/val'
+  # Test dataset split
   test_dir: '/home/michal/data/MRI/raw/test'
 
 processed_paths:
+  # Directory with splits after preprocessing
   raw_dir: '/home/michal/data/MRI/processed'
   train_dir: '/home/michal/data/MRI/processed/train'
   val_dir: '/home/michal/data/MRI/processed/val'
   test_dir: '/home/michal/data/MRI/processed/test'
 
 sample_paths:
+  # Directory with sample processed data
   raw_dir: '/home/michal/data/MRI/processed'
   train_dir: '/home/michal/data/MRI/samples/train'
   val_dir: '/home/michal/data/MRI/samples/val'
   test_dir: '/home/michal/data/MRI/samples/test'
 
+# Percentage of dataset to use
 dataset_percent:
-  train: 0.001
-  val: 0.01
+  train: 1.0
+  val: 1.0
   test: 1.0
 
+# Augmentation used for training
 train_transform:
   - name: ToTensor
   - name: Resize
@@ -46,6 +55,7 @@ train_transform:
   - name: BiasFieldAugmentation
     alpha: 0.5
 
+# Augmentation used for validation
 val_transform:
   - name: ToTensor
   - name: Resize
@@ -56,6 +66,7 @@ val_transform:
     p_max: 99.5
     eps: 1e-8
 
+# Augmentation used for testing
 test_transform:
   - name: ToTensor
   - name: Resize
@@ -66,6 +77,7 @@ test_transform:
     p_max: 99.5
     eps: 1e-8
 
+# Config for Data Loaders per split
 loader:
   train:
     batch_size: 16

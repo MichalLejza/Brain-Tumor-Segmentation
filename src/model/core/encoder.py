@@ -4,8 +4,13 @@ from .blocks import DownBlock
 
 
 class Encoder(nn.Module):
-    def __init__(self, in_channels: int, out_channels: list[int], activation: str = 'relu', normalization: str = 'batch',
-                 dropout: float = 0.0,):
+    def __init__(self,
+                 in_channels: int,
+                 out_channels: list[int],
+                 activation: dict,
+                 normalization: dict,
+                 dropout: float = 0.0
+                 ):
         """
 
         :param in_channels:
@@ -21,7 +26,10 @@ class Encoder(nn.Module):
         prev_channels = in_channels
         for out_channel in out_channels:
             layers.append(
-                DownBlock(in_channels=prev_channels, out_channels=out_channel, activation=activation,
+                DownBlock(
+                    in_channels=prev_channels,
+                    out_channels=out_channel,
+                    activation=activation,
                     normalization=normalization,
                     dropout=dropout)
             )

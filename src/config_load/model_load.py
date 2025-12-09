@@ -7,47 +7,42 @@ CONFIG_PATH = Path(__file__).resolve().parents[2] / 'config' / 'model_config.yam
 
 
 @dataclass
-class Model:
+class ModelConfig:
     input_channels: int
     output_classes: int
     encoder_channels: list[int]
     middle_channels: int
     decoder_channels: list[int]
-    initializer: str
-    normalization: str
-    dropout: float
+    initializer: dict
+    normalization: dict
+    dropout: dict
 
 @dataclass
-class Activations:
-    encoder: str
-    decoder: str
+class ActivationConfig:
+    encoder: dict
+    decoder: dict
 
 @dataclass
-class LossFunction:
+class LossConfig:
     type: str
-    gamma: float
-    dice_weight: float
-    focal_weight: float
+    types: dict
 
 @dataclass
-class Metrics:
+class MetricConfig:
     metrics: list[str]
 
 @dataclass
-class Optimizer:
+class OptimizerConfig:
     type: str
-    lr: float
-    weight_decay: float
-    betas: list[float]
-    momentum: float
+    optimizers: dict
 
 @dataclass
-class Scheduler:
+class SchedulerConfig:
     type: str
     schedulers: dict[str, dict]
 
 @dataclass
-class Training:
+class TrainingConfig:
     epochs: int
     mixed_precision: bool
     save_best_on: str
@@ -56,34 +51,35 @@ class Training:
     device: str
 
 @dataclass
-class TrainingConfig:
-    model: Model
-    activations: Activations
-    loss: LossFunction
-    metrics: Metrics
-    val_metrics: Metrics
-    optimizer: Optimizer
-    scheduler: Scheduler
-    training: Training
+class ProcessConfig:
+    model: ModelConfig
+    activations: ActivationConfig
+    loss: LossConfig
+    metrics: MetricConfig
+    val_metrics: MetricConfig
+    optimizer: OptimizerConfig
+    scheduler: SchedulerConfig
+    training: TrainingConfig
 
 
-def load_model_config() -> 'TrainingConfig':
+def load_model_config_file() -> 'ProcessConfig':
     with open(CONFIG_PATH, "r", encoding="utf-8") as f:
         content = yaml.safe_load(f)
 
-    config = TrainingConfig(
-        model=Model(**content.get('model')),
-        activations=Activations(**content.get('activation')),
-        loss=LossFunction(**content.get('loss')),
-        metrics=Metrics(content.get('train_metrics')),
-        val_metrics=Metrics(content.get('val_metrics')),
-        optimizer=Optimizer(**content.get('optimizer')),
-        scheduler=Scheduler(**content.get('scheduler')),
-        training=Training(**content.get('training'))
+    config = ProcessConfig(
+        model=ModelConfig(**content.get('model')),
+        activations=ActivationConfig(**content.get('activation')),
+        loss=LossConfig(**content.get('loss')),
+        metrics=MetricConfig(content.get('train_metrics')),
+        val_metrics=MetricConfig(content.get('val_metrics')),
+        optimizer=OptimizerConfig(**content.get('optimizer')),
+        scheduler=SchedulerConfig(**content.get('scheduler')),
+        training=TrainingConfig(**content.get('training'))
     )
 
     return config
 
 if __name__ == '__main__':
-    config = load_model_config()
-    print(config.scheduler)
+    config = load_model_config_file()
+    for k, v in config.__dict__.items():
+        print(k, v)

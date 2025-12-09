@@ -4,6 +4,7 @@ import torch.nn as nn
 from .blocks import MiddleBlock
 from .encoder import Encoder
 from .decoder import Decoder
+from ...config_load.model_load import ModelConfig, ActivationConfig
 
 
 class UNet(nn.Module):
@@ -13,12 +14,12 @@ class UNet(nn.Module):
                  encoder_channels: list[int],
                  middle_channels: int,
                  decoder_channels: list[int],
-                 activation_encoder: str = 'relu',
-                 activation_decoder: str = 'relu',
-                 normalization: str = 'batch',
+                 activation_encoder: dict,
+                 activation_decoder: dict,
+                 normalization: dict,
                  dropout: float = 0.0,
                  use_skip_connections: bool = True,
-                 initializer: str = 'he',
+                 initializer: dict,
                  ) -> None:
         """
         Initializes the U-Net architecture.
@@ -77,27 +78,27 @@ class UNet(nn.Module):
 
 
     @classmethod
-    def load_from_path(cls, config: dict, weights_path: str = None) -> 'UNet':
+    def load_from_path(cls, model_config: ModelConfig, activation_config: ActivationConfig, weights_path: str = None) -> 'UNet':
         """
         Creates a U-Net instance from a config file and loads weights
         from the specified file path. Raises ValueError if weights_path is not provided
 
-        :param config: content of 'model' section of model_config.yaml file
+        :param activation_config:
+        :param model_config:
         :param weights_path: Path to a file containing the serialized model weights.
         :return: U-Net model with pretrained weights
         """
         model = cls(
-            input_channels=config.get('input_channels', 4),
-            output_channels=config.get('output_channels', 5),
-            encoder_channels=config.get('encoder_channels', [64, 128, 256, 512]),
-            middle_channels=config.get('middle_channels', 1024),
-            decoder_channels=config.get('decoder_channels', [512, 256, 128, 64]),
-            activation_encoder=config.get('activation').get('encoder', 'relu'),
-            activation_decoder=config.get('activation').get('decoder', 'relu'),
-            normalization=config.get('normalization', 'batch'),
-            dropout=config.get('dropout').get('rate', 0.0),
-            use_skip_connections=bool(config.get('use_skip_connections', True)),
-            initializer=config.get('initializer', 'he'),
+            input_channels=model_config.input_channels,
+            output_channels=model_config.output_classes,
+            encoder_channels=model_config.encoder_channels,
+            middle_channels=model_config.middle_channels,
+            decoder_channels=model_config.decoder_channels,
+            activation_encoder=activation_config.encoder,
+            activation_decoder=activation_config.decoder,
+            normalization=model_config.normalization,
+            dropout=model_config.dropout["rate"],
+            initializer=model_config.initializer
         )
 
         if weights_path:
@@ -131,7 +132,7 @@ class UNet(nn.Module):
         return x
 
 
-    def _init_weights(self, initializer: str) -> None:
+    def _init_weights(self, initializer: dict) -> None:
         """
         Initializes the weights of convolutional layers and normalization layers according to
         the selected strategy.
@@ -139,25 +140,57 @@ class UNet(nn.Module):
         :param initializer: Name of the initialization method
         :return: None
         """
-        def _init(m: nn.Module):
+        # Handle empty / disabled initializer
+        if initializer is None:
+            return
+
+        # Backwards compatibility: if someone passed a string instead of a dict
+        if isinstance(initializer, str):
+            init_type = initializer.lower()
+            init_cfg = {}
+        else:
+            init_type = str(initializer.get("type", "he")).lower()
+            all_types = initializer.get("types", {}) or {}
+            init_cfg = all_types.get(init_type, {}) or {}
+
+        if init_type in ("none", "no_init"):
+            return
+
+        def _init(m: nn.Module) -> None:
+            # ---- Convolutional layers -------------------------------------------------
             if isinstance(m, (nn.Conv2d, nn.ConvTranspose2d)):
-                if initializer in ('he', 'kaiming'):
-                    nn.init.kaiming_normal_(m.weight, mode='fan_out', nonlinearity='relu')
-                elif initializer == 'xavier':
-                    nn.init.xavier_normal_(m.weight)
-                elif initializer == 'normal':
-                    nn.init.normal_(m.weight, mean=0, std=0.02)
+                if init_type in ("he", "kaiming"):
+                    # He/Kaiming initialization for ReLU-based networks
+                    nn.init.kaiming_normal_(m.weight, mode="fan_out", nonlinearity="relu")
+
+                elif init_type == "xavier":
+                    gain = float(init_cfg.get("gain", 1.0))
+                    nn.init.xavier_normal_(m.weight, gain=gain)
+
+                elif init_type == "orthogonal":
+                    gain = float(init_cfg.get("gain", 1.0))
+                    nn.init.orthogonal_(m.weight, gain=gain)
+
+                elif init_type == "normal":
+                    mean = float(init_cfg.get("mean", 0.0))
+                    std = float(init_cfg.get("std", 0.02))
+                    nn.init.normal_(m.weight, mean=mean, std=std)
+
+                else:
+                    # Fallback: He init as a reasonable default
+                    nn.init.kaiming_normal_(m.weight, mode="fan_out", nonlinearity="relu")
+
                 if m.bias is not None:
                     nn.init.zeros_(m.bias)
 
+            # ---- Normalization layers ------------------------------------------------
             elif isinstance(m, (nn.BatchNorm2d, nn.InstanceNorm2d)):
-                if hasattr(m, 'weight') and m.weight is not None:
+                # Set gamma (weight) to 1 and beta (bias) to 0
+                if hasattr(m, "weight") and m.weight is not None:
                     nn.init.ones_(m.weight)
-                if hasattr(m, 'bias') and m.bias is not None:
+                if hasattr(m, "bias") and m.bias is not None:
                     nn.init.zeros_(m.bias)
 
-        if initializer is None or initializer == 'none':
-            return
         self.apply(_init)
 
 

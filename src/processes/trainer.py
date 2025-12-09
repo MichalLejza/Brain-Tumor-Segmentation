@@ -6,14 +6,39 @@ import torch
 from torch import nn
 from tqdm import tqdm
 
-from src.config_load.model_load import Training
+from src.config_load.model_load import TrainingConfig
 from src.utils.image_utils import generate_unique_dir
 
 
 class Trainer:
-    def __init__(self, model: nn.Module, optimizer: torch.optim.Optimizer, loss_function: nn.Module, train_metrics: dict,
-                 val_metrics: dict, device: str, scheduler = None, mixed_precision: bool = True, start_epoch: int = 1,
-                 experiment_name: str = "U-Net", experiments_path: str = None, load_model: bool = False) -> None:
+    def __init__(self,
+                 model: nn.Module,
+                 optimizer: torch.optim.Optimizer,
+                 loss_function: nn.Module,
+                 train_metrics: dict,
+                 val_metrics: dict,
+                 device: str,
+                 scheduler = None,
+                 mixed_precision: bool = True,
+                 start_epoch: int = 1,
+                 experiment_name: str = "U-Net",
+                 experiments_path: str = None,
+                 load_model: bool = False) -> None:
+        """
+
+        :param model:
+        :param optimizer:
+        :param loss_function:
+        :param train_metrics:
+        :param val_metrics:
+        :param device:
+        :param scheduler:
+        :param mixed_precision:
+        :param start_epoch:
+        :param experiment_name:
+        :param experiments_path:
+        :param load_model:
+        """
         self.device = torch.device(device)
         self.model = model.to(self.device)
         self.optimizer = optimizer
@@ -33,10 +58,11 @@ class Trainer:
             self.experiment_dir = os.path.join(self.experiments_path, self.experiment_name)
 
     def create_experiment_dir(self):
-        self.experiment_dir = generate_unique_dir(
-            base_path=self.experiments_path,
-            name=self.experiment_name
-        )
+        """
+
+        :return:
+        """
+        self.experiment_dir: str = generate_unique_dir(base_path=self.experiments_path, name=self.experiment_name)
 
         for folder in ["weights", "metrics", "checkpoints"]:
             Path(self.experiment_dir, folder).mkdir(parents=True, exist_ok=True)
@@ -45,6 +71,13 @@ class Trainer:
         return self.experiment_dir
 
     def save_checkpoint(self, epoch: int, filename: str, best_metric: float):
+        """
+
+        :param epoch:
+        :param filename:
+        :param best_metric:
+        :return:
+        """
         checkpoint = {
             "epoch": epoch,
             "best_metric": best_metric,
@@ -58,6 +91,13 @@ class Trainer:
         torch.save(checkpoint, path)
 
     def save_metrics(self, metrics: dict, epoch: int, filename: str):
+        """
+
+        :param metrics:
+        :param epoch:
+        :param filename:
+        :return:
+        """
         metrics_dict = {
             "epoch": epoch,
             "metrics": metrics
@@ -68,6 +108,11 @@ class Trainer:
             json.dump(metrics_dict, f, indent=4)
 
     def load_checkpoint(self, path: str) -> None:
+        """
+
+        :param path:
+        :return:
+        """
         checkpoint = torch.load(path, map_location=self.device)
         self.model.load_state_dict(checkpoint["model"])
         self.best_val_score = checkpoint["best_metric"]
@@ -80,6 +125,11 @@ class Trainer:
         print(f"[CHECKPOINT] Loaded checkpoint from epoch {self.start_epoch}")
 
     def train_one_epoch(self, data_loader):
+        """
+
+        :param data_loader:
+        :return:
+        """
         self.model.train()
 
         running_loss: float = 0.0
@@ -227,7 +277,7 @@ class Trainer:
         print("\nTraining complete.")
         print(f"Best validation loss: {self.best_val_score:.4f}")
 
-    def print_info(self, training_config: Training) -> None:
+    def print_info(self, training_config: TrainingConfig) -> None:
         print("\n" + "=" * 60)
         print("                TRAINING CONFIGURATION SUMMARY")
         print("=" * 60)

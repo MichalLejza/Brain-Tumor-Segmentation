@@ -3,8 +3,13 @@ import torch.nn as nn
 
 
 class ConvBlock(nn.Module):
-    def __init__(self, in_channels: int, out_channels: int, activation: str = 'relu', normalization: str = 'batch',
-                 dropout: float = 0.0) -> None:
+    def __init__(self,
+                 in_channels: int,
+                 out_channels: int,
+                 activation: dict,
+                 normalization: dict,
+                 dropout: float = 0.0
+                 ) -> None:
         """
 
         :param in_channels:
@@ -16,25 +21,16 @@ class ConvBlock(nn.Module):
         super().__init__()
         self.in_channels = in_channels
         self.out_channels = out_channels
-        self.activation = activation
-        self.normalization = normalization
+        self.activation = activation["type"]
+        self.normalization = normalization["type"]
         self.dropout = dropout
 
         layers: list[nn.Module] = []
         layers.append(nn.Conv2d(in_channels=in_channels, out_channels=out_channels, kernel_size=3, padding=1, bias=False))
-
-        if normalization == 'batch':
-            layers.append(nn.BatchNorm2d(out_channels))
-        elif normalization == 'instance':
-            layers.append(nn.InstanceNorm2d(out_channels))
-
+        layers.append(self._get_normalization(normalization, out_channels))
         layers.append(self._get_activation(activation))
         layers.append(nn.Conv2d(in_channels=out_channels, out_channels=out_channels, kernel_size=3, padding=1, bias=False))
-
-        if normalization == 'batch':
-            layers.append(nn.BatchNorm2d(out_channels))
-        elif normalization == 'instance':
-            layers.append(nn.InstanceNorm2d(out_channels))
+        layers.append(self._get_normalization(normalization, out_channels))
         layers.append(self._get_activation(activation))
 
         if dropout > 0:
@@ -43,29 +39,73 @@ class ConvBlock(nn.Module):
         self.block = nn.Sequential(*layers)
 
     @staticmethod
-    def _get_activation(activation: str):
-        if activation == 'relu':
-            return nn.ReLU(inplace=True)
-        elif activation == 'leaky_relu':
-            return nn.LeakyReLU(negative_slope=0.1,
-                                inplace=True)
-        elif activation == 'elu':
-            return nn.ELU(inplace=True)
+    def _get_normalization(normalization: dict, num_features: int) -> nn.Module:
+        if normalization is None:
+            return nn.Identity()
+
+        normalization_type = normalization.get("type", "batch").lower()
+        normalization_config = normalization.get("types", {}).get(normalization_type, {})
+
+        if normalization_type == "batch":
+            return nn.BatchNorm2d(
+                num_features=num_features,
+                eps=float(normalization_config.get("eps", 1e-5)),
+                momentum=float(normalization_config.get("momentum", 0.1))
+            )
+        elif normalization_type == "instance":
+            return nn.InstanceNorm2d(
+                num_features=num_features,
+                eps=float(normalization_config.get("eps", 1e-5)),
+            )
         else:
-            raise ValueError(f'Unknown activation {activation}')
+            raise ValueError(f"Unknown normalization type: {normalization_type}")
+
+    @staticmethod
+    def _get_activation(activation: dict) -> nn.Module:
+        if activation is None:
+            return nn.ReLU(inplace=True)
+
+        activation_type = activation.get("type", "relu").lower()
+        activation_config = activation.get("types", {}).get(activation_type, {})
+
+        if activation_type == "relu":
+            return nn.ReLU(
+                inplace=activation_config.get("inplace", True)
+            )
+        elif activation_type == "leaky_relu":
+            return nn.LeakyReLU(
+                negative_slope=float(activation_config.get("negative_slope", 0.01)),
+                inplace=activation_config.get("inplace", True)
+            )
+        elif activation_type == "elu":
+            return nn.ELU(
+                alpha=float(activation_config.get("alpha", 0.01)),
+                inplace=activation_config.get("inplace", True)
+            )
+        else:
+            raise ValueError(f"Unknown activation type: {activation_type}")
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.block(x)
 
     def __repr__(self) -> str:
-        return (f"ConvBlock(in_channels: {self.in_channels}, out_channels: {self.out_channels}, kernel_size: 3, "
-                f"activation: {self.activation}, normalization: {self.normalization}, dropout: {self.dropout})"
-                f"\n\t  ConvBlock(in_channels: {self.out_channels}, out_channels: {self.out_channels}, kernel_size: 3, "
-                f"activation: {self.activation}, normalization: {self.normalization}, dropout: {self.dropout})")
+        indent = "  "
+        main_info = f"{self.__class__.__name__}(\n"
+        layers_repr = ""
+        for layer in self.block:
+            layers_repr += indent * 4 + repr(layer) + "\n"
+
+        closing = "      )"
+
+        return main_info + layers_repr + closing
 
 
 class DownBlock(nn.Module):
-    def __init__(self, in_channels: int, out_channels: int, activation: str = 'relu', normalization: str = 'batch',
+    def __init__(self,
+                 in_channels: int,
+                 out_channels: int,
+                 activation: dict,
+                 normalization: dict,
                  dropout: float = 0.0):
         """
 
@@ -91,11 +131,16 @@ class DownBlock(nn.Module):
         return skip, down
 
     def __repr__(self) -> str:
-        return f"{self.conv_block}\n\t  MaxPool2d(kernel_size: 2, stride: 2)"
+        return (f"{self.conv_block}\n\t  MaxPool2d(\n"
+                f"\t\t  kernel_size: 2, stride: 2\n\t  )")
 
 
 class UpBlock(nn.Module):
-    def __init__(self, in_channels: int, out_channels: int, activation: str = 'relu', normalization: str = 'batch',
+    def __init__(self,
+                 in_channels: int,
+                 out_channels: int,
+                 activation: dict,
+                 normalization: dict,
                  dropout: float = 0.0):
         """
 
@@ -128,15 +173,21 @@ class UpBlock(nn.Module):
         return self.conv_block_without_skip(x)
 
     def __repr__(self) -> str:
-        return (f"ConvTranspose2d(in_channels:{self.in_channels}, "
-                f"out_channels: {self.out_channels}, kernel_size: 2, stride: 2)"
+        return (f"ConvTranspose2d(\n"
+                f"\t\tin_channels:{self.in_channels}, "
+                f"out_channels: {self.out_channels}, kernel_size: 2, stride: 2\n\t  )"
                 f"\n\t  {self.conv_block_with_skip}")
 
 
 class MiddleBlock(nn.Module):
 
-    def __init__(self, in_channels: int, out_channels: int, activation: str = 'relu', normalization: str = 'batch',
-                 dropout: float = 0.0):
+    def __init__(self,
+                 in_channels: int,
+                 out_channels: int,
+                 activation: dict,
+                 normalization: dict,
+                 dropout: float = 0.0
+                 ):
         """
 
         :param in_channels:

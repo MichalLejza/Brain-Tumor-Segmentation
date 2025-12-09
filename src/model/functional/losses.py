@@ -3,7 +3,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 
-class GeneralizedDiceLoss(nn.Module):
+class DiceLoss(nn.Module):
     def __init__(self, eps: float = 1e-6):
         """
         Generalized Dice Loss.
@@ -82,7 +82,7 @@ class FocalLoss(nn.Module):
 
 
 class CombinedLoss(nn.Module):
-    def __init__(self, gamma: float = 2.0, dice_weight: float = 0.5, focal_weight: float = 0.5):
+    def __init__(self, eps: float, gamma: float = 2.0, dice_weight: float = 0.5, focal_weight: float = 0.5):
         """
         Weighted combination of Generalized Dice Loss and Focal Loss.
 
@@ -91,7 +91,7 @@ class CombinedLoss(nn.Module):
         :param focal_weight: Weight of FocalLoss in the final sum.
         """
         super().__init__()
-        self.dice_loss = GeneralizedDiceLoss()
+        self.dice_loss = DiceLoss(eps=eps)
         self.focal_loss = FocalLoss(gamma=gamma)
         self.dice_weight: float = dice_weight
         self.focal_weight: float = focal_weight

@@ -2,7 +2,7 @@ import torch
 import pytest
 
 from src.model.functional.losses import (
-    GeneralizedDiceLoss,
+    DiceLoss,
     FocalLoss,
     CombinedLoss
 )
@@ -33,7 +33,7 @@ def dummy_perfect_prediction():
 
 def test_ideal_dice_loss(dummy_perfect_prediction):
     y_true, y_pred, num_classes = dummy_perfect_prediction
-    loss_fn = GeneralizedDiceLoss()
+    loss_fn = DiceLoss()
     loss = loss_fn(y_pred, y_true)
 
     assert loss.dim() == 0
@@ -42,7 +42,7 @@ def test_ideal_dice_loss(dummy_perfect_prediction):
 
 def test_random_dice_loss(dummy_random_prediction):
     y_true, y_pred, num_classes = dummy_random_prediction
-    loss_fn = GeneralizedDiceLoss()
+    loss_fn = DiceLoss()
     loss = loss_fn(y_pred, y_true)
 
     assert loss.dim() == 0

@@ -6,7 +6,7 @@ import torch
 from torch import nn
 from tqdm import tqdm
 
-from src.config_load.model_load import Training
+from src.config_load.model_load import TrainingConfig
 from src.utils.image_utils import generate_unique_dir
 
 
