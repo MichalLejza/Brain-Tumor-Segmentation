@@ -145,11 +145,10 @@ def build_scheduler(optimizer: torch.optim.Optimizer, scheduler_config: Schedule
 
     scheduler_params = all_schedulers[scheduler_type]
 
-    if scheduler_type == "cosine_warm_restart":
-        return torch.optim.lr_scheduler.CosineAnnealingWarmRestarts(
+    if scheduler_type == "cosine":
+        return torch.optim.lr_scheduler.CosineAnnealingLR(
             optimizer,
-            T_0=int(scheduler_params.get("t0", 10)),
-            T_mult=int(scheduler_params.get("t_mult", 1)),
+            T_max=int(epochs * steps_per_epoch),
             eta_min=float(scheduler_params.get("min_lr", 1e-6)),
         )
     elif scheduler_type == "one_cycle":
