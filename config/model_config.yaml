@@ -4,7 +4,7 @@ model:
   # Number of input channels in MRI scans (in this case 4 modalities)
   input_channels: 4
   # Number of output segmentation classes
-  output_classes: 5
+  output_classes: 4
   # Encoder channel sizes for each downsampling stage
   encoder_channels: [64, 128, 256, 512]
   # Bottleneck channel size

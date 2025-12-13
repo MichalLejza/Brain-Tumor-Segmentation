@@ -58,7 +58,7 @@ def filter_photos_without_tumor_by_percentage(patient_dir: Path, thresholds: dic
         perc = (brain_pixels / total_pixels) * 100
 
         for (low, high), keep_ratio in thresholds.items():
-            if low <= perc < high:
+            if low < perc <= high:
                 bins[(low, high)].append(sf)
                 break
 

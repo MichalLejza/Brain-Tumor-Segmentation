@@ -80,7 +80,6 @@ class FocalLoss(nn.Module):
         return focal_loss.mean()
 
 
-
 class CombinedLoss(nn.Module):
     def __init__(self, eps: float, gamma: float = 2.0, dice_weight: float = 0.5, focal_weight: float = 0.5):
         """
