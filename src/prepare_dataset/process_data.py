@@ -5,7 +5,7 @@ import numpy as np
 from pathlib import Path
 from tqdm import tqdm
 
-from src.utils.image_utils import get_all_file_types, get_file_from_modality
+from src.prepare_dataset.utils import get_all_file_types, get_file_from_modality
 
 
 def load_modalities(patient_path: Path) -> tuple[np.ndarray, np.ndarray | None]:

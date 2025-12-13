@@ -148,7 +148,7 @@ def build_scheduler(optimizer: torch.optim.Optimizer, scheduler_config: Schedule
     if scheduler_type == "cosine":
         return torch.optim.lr_scheduler.CosineAnnealingLR(
             optimizer,
-            T_max=int(epochs * steps_per_epoch),
+            T_max=int(epochs),
             eta_min=float(scheduler_params.get("min_lr", 1e-6)),
         )
     elif scheduler_type == "one_cycle":

@@ -130,8 +130,3 @@ def print_data_stats(root_dir: Path):
         for k, v in tumor_slice_percent[split].items():
             print(f"Tumor       {k:>7}: {v:,}  ({(v / slices_number[split] * 100 if slices_number[split] else 0):.2f}%)")
         print("=" * 60)
-
-
-if __name__ == '__main__':
-    data_config = load_dataset_config()
-    print_data_stats(Path(data_config.processed_dirs.raw_dir))
