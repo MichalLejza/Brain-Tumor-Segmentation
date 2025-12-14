@@ -477,7 +477,7 @@ class Transforms:
             else:
                 raise ValueError(f"Unknown transform name: {name}")
 
-    def __call__(self, img: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
+    def __call__(self, img: np.ndarray, mask: np.ndarray | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
         """
         Apply all transforms sequentially.
 
