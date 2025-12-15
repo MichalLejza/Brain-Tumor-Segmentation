@@ -15,11 +15,11 @@ from src.dataset_handler.transforms import (
     BiasFieldAugmentation,
     Transforms
 )
-from src.config_load.data_load import TransformsList
+from src.config.dataset_config import TransformsConfig
 
 @pytest.fixture
 def sample_transforms_list():
-    transforms_list = TransformsList([
+    transforms_list = TransformsConfig([
         {"name": "ToTensor"},
         {"name": "Resize", "height": 128, "width": 128},
         {"name": "RandomHorizontalFlip", "probability": 1.0},

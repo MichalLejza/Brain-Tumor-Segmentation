@@ -1,11 +1,10 @@
 import os
 import numpy as np
-from src.config_load.data_load import *
 from tqdm import tqdm
 
 
-def print_data_stats(root_dir: Path):
-    if not root_dir.exists():
+def print_data_stats(root_dir: str):
+    if not os.path.exists(root_dir):
         raise FileNotFoundError(f"[ERROR] Directory '{root_dir}' does not exist.")
 
     patients_number: dict[str, int] = {'train': 0, 'val': 0, 'test': 0}
@@ -15,8 +14,8 @@ def print_data_stats(root_dir: Path):
     mask_values_percentages: dict[str, dict[int, int]] = {'train': {}, 'val': {}, 'test': {}}
     number_of_pixels: dict[str, int] = {'train': 0, 'val': 0, 'test': 0}
 
-    slices_shape: dict[str, set[tuple]] = {'train': set(), 'val': set(), 'test': set()}
-    masks_shape: dict[str, set[tuple]] = {'train': set(), 'val': set(), 'test': set()}
+    slices_shape: dict[str, dict[tuple, int]] = {'train': {}, 'val': {}, 'test': {}}
+    masks_shape: dict[str, dict[tuple, int]] = {'train': {}, 'val': {}, 'test': {}}
 
     min_max_values_in_slices: dict[str, list[float]] = {'train': [10.0, 0.0], 'val': [10.0, 0.0], 'test': [10.0, 0.0]}
     existing_classes: dict[str, set[int]] = {'train': set(), 'val': set(), 'test': set()}
@@ -60,8 +59,14 @@ def print_data_stats(root_dir: Path):
                     else:
                         mask_values_percentages[split][u] = int(c)
 
-                masks_shape[split].add(mask_content.shape)
-                slices_shape[split].add(slice_content.shape)
+                if mask_content.shape in masks_shape[split]:
+                    masks_shape[split][mask_content.shape] += 1
+                else:
+                    masks_shape[split][mask_content.shape] = 1
+                if slice_content.shape in slices_shape[split]:
+                    slices_shape[split][slice_content.shape] += 1
+                else:
+                    slices_shape[split][slice_content.shape] = 1
 
                 slice_max = np.max(slice_content)
                 slice_min = np.min(slice_content)
@@ -107,12 +112,12 @@ def print_data_stats(root_dir: Path):
         print(f"Number of patients:    {patients_number[split]}")
         print(f"Number of slices:    {slices_number[split]}")
         print(f"Number of masks:    {masks_number[split]}")
-        print(f"Slices Shapes:", end=" ")
-        for shape in slices_shape[split]:
-            print(f"    {shape}")
-        print(f"Masks Shapes:", end=" ")
-        for shape in masks_shape[split]:
-            print(f"    {shape}")
+        print(f"Slices Shapes:")
+        for shape, count in slices_shape[split].items():
+            print(f"   {shape}: {count}")
+        print(f"Masks Shapes:")
+        for shape, count in masks_shape[split].items():
+            print(f"   {shape}: {count}")
         print(f"Min and max values in slices:")
         print(f"   min:    {min_max_values_in_slices[split][0]}")
         print(f"   max:    {min_max_values_in_slices[split][1]}")

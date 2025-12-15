@@ -1,9 +1,4 @@
-from pathlib import Path
 from dataclasses import dataclass
-import yaml
-
-# Global variables, used for opening config files.
-CONFIG_PATH = Path(__file__).resolve().parents[2] / 'config' / 'model_config.yaml'
 
 
 @dataclass
@@ -60,26 +55,3 @@ class ProcessConfig:
     optimizer: OptimizerConfig
     scheduler: SchedulerConfig
     training: TrainingConfig
-
-
-def load_model_config_file() -> 'ProcessConfig':
-    with open(CONFIG_PATH, "r", encoding="utf-8") as f:
-        content = yaml.safe_load(f)
-
-    config = ProcessConfig(
-        model=ModelConfig(**content.get('model')),
-        activations=ActivationConfig(**content.get('activation')),
-        loss=LossConfig(**content.get('loss')),
-        metrics=MetricConfig(content.get('train_metrics')),
-        val_metrics=MetricConfig(content.get('val_metrics')),
-        optimizer=OptimizerConfig(**content.get('optimizer')),
-        scheduler=SchedulerConfig(**content.get('scheduler')),
-        training=TrainingConfig(**content.get('training'))
-    )
-
-    return config
-
-if __name__ == '__main__':
-    config = load_model_config_file()
-    for k, v in config.__dict__.items():
-        print(k, v)

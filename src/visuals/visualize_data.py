@@ -4,7 +4,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from src.config_load.data_load import load_dataset_config
+from src.config.dataset_config import load_dataset_config
 
 from src.dataset_handler.transforms import Transforms
 

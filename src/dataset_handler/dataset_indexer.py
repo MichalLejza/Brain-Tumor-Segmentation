@@ -1,5 +1,5 @@
-from src.config_load.data_load import *
 import random
+from pathlib import Path
 
 
 

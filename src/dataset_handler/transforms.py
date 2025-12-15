@@ -5,7 +5,7 @@ import torch.nn.functional as nnF
 import torchvision.transforms.functional as F
 
 from torchvision.transforms.v2 import functional as f, InterpolationMode
-from src.config_load.data_load import TransformsList
+from src.config.dataset_config import TransformsConfig
 
 
 class GaussianNoise:
@@ -397,7 +397,7 @@ class Transforms:
       - Normalize
     """
 
-    def __init__(self, transform_config: TransformsList):
+    def __init__(self, transform_config: TransformsConfig):
         """
         Initialize the transform pipeline from the config.
 

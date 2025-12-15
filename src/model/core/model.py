@@ -4,7 +4,7 @@ import torch.nn as nn
 from .blocks import MiddleBlock
 from .encoder import Encoder
 from .decoder import Decoder
-from ...config_load.model_load import ModelConfig, ActivationConfig
+from ...config.model_config import ModelConfig, ActivationConfig
 
 
 class UNet(nn.Module):

@@ -1,6 +1,5 @@
 import os
-
-from src.config_load.data_load import *
+from pathlib import Path
 
 
 def generate_unique_dir(base_path: str, name: str) -> str:
@@ -58,17 +57,15 @@ def get_file_modality(filename: str) -> str:
     return modality
 
 
-def get_all_file_types() -> list[str]:
+def get_all_file_types(raw_path: str) -> list[str]:
     """
 
 
     :return: List of all modalities that exist across all splits
     """
 
-    config: DatasetConfig = load_dataset_config()
-    raw_path: Path = Path(config.raw_dirs.raw_dir)
 
-    if not raw_path.exists():
+    if not os.path.exists(raw_path):
         raise FileNotFoundError(f"[ERROR] Raw data directory does not exist: {raw_path}")
 
     file_types: set[str] = set()

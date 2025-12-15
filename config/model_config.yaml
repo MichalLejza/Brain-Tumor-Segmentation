@@ -120,7 +120,7 @@ scheduler:
       final_div_factor: 1e4 # Minimum LR = max_lr / final_div_factor
 
 training:
-  epochs: 30              # Number of full training passes
+  epochs: 40              # Number of full training passes
   mixed_precision: true  # Enable FP16 training (faster + less memory)
   save_best_on: "dice_score" # Metric used to store best model
   early_stopping: true        # Enable early stopping mechanism

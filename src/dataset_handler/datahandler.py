@@ -3,26 +3,26 @@ from torch.utils.data import DataLoader
 from src.dataset_handler.dataset import MedicalDataset
 from src.dataset_handler.dataset_indexer import DatasetIndexer
 from src.dataset_handler.transforms import Transforms
-from src.config_load.data_load import *
+from src.config.dataset_config import *
 
 class DataHandler:
     """
 
     """
-    def __init__(self, paths: DataPaths, percent: DatasetPercent, loaders_config: DataLoaderConfig,
-                 transform_config: TransformsList, split: str):
-        self.paths: DataPaths = paths
-        self.percent: DatasetPercent = percent
+    def __init__(self, paths: PathsConfig, percent: DataPercentConfig, loaders_config: DataLoaderConfig,
+                 transform_config: TransformsConfig, split: str):
+        self.paths: PathsConfig = paths
+        self.percent: DataPercentConfig = percent
         self.loaders_config: DataLoaderConfig = loaders_config
         self.split: str = split
-        self.transform_config: TransformsList = transform_config
+        self.transform_config: TransformsConfig = transform_config
 
         self.transform: Transforms = Transforms(transform_config=transform_config)
         self.indexer: DatasetIndexer = self.build_indexer(split, paths, percent)
         self.dataset: MedicalDataset = MedicalDataset(self.indexer.get_split(), self.transform)
         self.data_loader: DataLoader = self.build_data_loader(self.loaders_config, self.dataset)
 
-    def build_indexer(self, split: str, paths: DataPaths, percent: DatasetPercent) -> DatasetIndexer:
+    def build_indexer(self, split: str, paths: PathsConfig, percent: DataPercentConfig) -> DatasetIndexer:
         if split == "train":
             return DatasetIndexer(path=paths.train_dir, percent=percent.train)
         elif split == "val":

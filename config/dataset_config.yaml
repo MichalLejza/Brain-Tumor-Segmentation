@@ -1,28 +1,30 @@
 # Config file for dataset structure, augmentation and dataloaders configuration
 
+data_path: '/home/michal/data/MRI'
+
 raw_paths:
   # Directory with raw MRI data before preprocessing
-  raw_dir: '/home/michal/data/MRI/raw'
+  raw_dir: 'raw_copy'
   # Training dataset split
-  train_dir: '/home/michal/data/MRI/raw/train'
+  train_dir: 'raw_copy/train'
   # Validation dataset split
-  val_dir: '/home/michal/data/MRI/raw/val'
+  val_dir: 'raw_copy/val'
   # Test dataset split
-  test_dir: '/home/michal/data/MRI/raw/test'
+  test_dir: 'raw_copy/test'
 
 processed_paths:
   # Directory with splits after preprocessing
-  raw_dir: '/home/michal/data/MRI/processed'
-  train_dir: '/home/michal/data/MRI/processed/train'
-  val_dir: '/home/michal/data/MRI/processed/val'
-  test_dir: '/home/michal/data/MRI/processed/test'
+  raw_dir: 'processed_copy'
+  train_dir: 'processed_copy/train'
+  val_dir: 'processed_copy/val'
+  test_dir: 'processed_copy/test'
 
 sample_paths:
   # Directory with sample processed data
-  raw_dir: '/home/michal/data/MRI/processed'
-  train_dir: '/home/michal/data/MRI/samples/train'
-  val_dir: '/home/michal/data/MRI/samples/val'
-  test_dir: '/home/michal/data/MRI/samples/test'
+  raw_dir: 'processed_copy'
+  train_dir: 'samples_copy/train'
+  val_dir: 'samples_copy/val'
+  test_dir: 'samples_copy/test'
 
 # Percentage of dataset to use
 dataset_percent:

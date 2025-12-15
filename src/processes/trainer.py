@@ -6,7 +6,7 @@ import torch
 from torch import nn
 from tqdm import tqdm
 
-from src.config_load.model_load import TrainingConfig
+from src.config.model_config import TrainingConfig
 from src.prepare_dataset.utils import generate_unique_dir
 
 
@@ -236,6 +236,7 @@ class Trainer:
         val_metric_names = list(self.val_metrics.keys())
         self.best_val_score = float("inf")
         self.start_epoch = getattr(self, "start_epoch", 1)
+
 
         for epoch in range(self.start_epoch, epochs + 1):
             print(f"\n===== Epoch {epoch}/{epochs} =====")

@@ -22,7 +22,7 @@ def load_modalities(patient_path: Path) -> tuple[np.ndarray, np.ndarray | None]:
         raise FileNotFoundError(f"[ERROR] Patient directory does not exist: {patient_path}")
 
     # Getting all possible modalities
-    modalities: list[str] = get_all_file_types()
+    modalities: list[str] = get_all_file_types(str(patient_path))
 
     # Removing segmentation modality, because we need to build numpy array of only images
     if "seg" in modalities:

@@ -6,7 +6,7 @@ import numpy as np
 import torch
 from matplotlib import pyplot as plt
 
-from src.config_load.data_load import TransformsList
+from src.config.dataset_config import TransformsConfig
 from src.dataset_handler.transforms import Transforms
 
 
@@ -17,7 +17,7 @@ class SegmentationInference:
         model_path: str,
         device: str,
         class_colors: dict[int, tuple[int, int, int]],
-        transform_list: TransformsList
+        transform_list: TransformsConfig
     ) -> None:
 
         self.device = device
