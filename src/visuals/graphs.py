@@ -248,6 +248,10 @@ def plot_metrics_per_class(run_dir: str, output_dir) -> None:
 
 
 if __name__ == '__main__':
-    run_name = "U-Net-2-1"
-    plot_metrics_per_class(run_dir="/home/michal/PycharmProjects/PracaInzynierska/data/U-Net-1",
-                           output_dir="/home/michal/Desktop/plots/U-Net-1")
+    run_name = "U-Net-3"
+    plot_loss_plots(run_dir=f"/home/michal/PycharmProjects/PracaInzynierska/data/{run_name}",
+                    output_dir=f"/home/michal/Desktop/plots/{run_name}")
+    plot_mean_metrics(run_dir=f"/home/michal/PycharmProjects/PracaInzynierska/data/{run_name}",
+                    output_dir=f"/home/michal/Desktop/plots/{run_name}")
+    plot_metrics_per_class(run_dir=f"/home/michal/PycharmProjects/PracaInzynierska/data/{run_name}",
+                    output_dir=f"/home/michal/Desktop/plots/{run_name}")

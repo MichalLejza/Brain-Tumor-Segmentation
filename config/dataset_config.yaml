@@ -41,21 +41,21 @@ train_transform:
   - name: RandomHorizontalFlip
     p: 0.5
   - name: RandomRotation
-    degrees: 10
+    degrees: 5
   - name: Normalize
     p_min: 0.5
     p_max: 99.5
     eps: 1e-8
   - name: GaussianNoise
     mean: 0.0
-    std: 0.05
+    std: 0.01
   - name: GaussianBlur
-    kernel_size: 5
-    sigma: 1.0
+    kernel_size: 3
+    sigma: 0.1
   - name: GammaCorrection
-    gamma_range: [0.7, 1.5]
+    gamma_range: [0.9, 1.1]
   - name: BiasFieldAugmentation
-    alpha: 0.5
+    alpha: 0.1
 
 # Augmentation used for validation
 val_transform:
