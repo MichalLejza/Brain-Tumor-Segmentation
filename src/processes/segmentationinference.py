@@ -89,15 +89,19 @@ class SegmentationInference:
             gt_overlay = self.overlay_mask(img.cpu().numpy(), gt.cpu().numpy())
             pred_overlay = self.overlay_mask(img.cpu().numpy(), pred)
 
-            fig, axes = plt.subplots(1, 2, figsize=(10, 5))
+            fig, axes = plt.subplots(1, 3, figsize=(15, 5))
 
-            axes[0].imshow(gt_overlay)
-            axes[0].set_title("Ground Truth")
+            axes[0].imshow(output[0][2], cmap="gray")
+            axes[0].set_title("Slice")
             axes[0].axis("off")
 
-            axes[1].imshow(pred_overlay)
-            axes[1].set_title("Prediction")
+            axes[1].imshow(gt_overlay)
+            axes[1].set_title("Ground Truth")
             axes[1].axis("off")
+
+            axes[2].imshow(pred_overlay)
+            axes[2].set_title("Prediction")
+            axes[2].axis("off")
 
             plt.tight_layout()
             plt.savefig(save_dir/ patient_number / f"slice_{idx:03d}.png", dpi=200)
