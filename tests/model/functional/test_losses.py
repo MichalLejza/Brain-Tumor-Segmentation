@@ -7,7 +7,6 @@ from src.model.functional.losses import (
     CombinedLoss
 )
 
-
 @pytest.fixture
 def dummy_random_prediction():
     num_classes = 5
@@ -17,7 +16,6 @@ def dummy_random_prediction():
     y_pred = torch.randn((1, num_classes, height, width), dtype=torch.float32) * 2.0
 
     return y_true, y_pred, num_classes
-
 
 @pytest.fixture
 def dummy_perfect_prediction():

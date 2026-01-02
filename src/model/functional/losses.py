@@ -4,28 +4,31 @@ import torch.nn.functional as F
 
 
 class DiceLoss(nn.Module):
+    """
+    Dice loss for multi-class semantic segmentation.
+    Computes Dice loss on softmax probabilities, Ignores the background class (assumed to be class index 0),
+    Computes a single value by averaging per-class losses over foreground classes.
+    """
+
     def __init__(self, eps: float = 1e-6):
         """
-        Generalized Dice Loss.
-
-        - Ignores background class (class index 0).
-        - Applies inverse class-volume weighting to compensate for class imbalance.
-        - Operates on softmax probabilities and one-hot encoded ground truth.
+        Initialize DiceLoss.
 
         :param eps: Small constant for numerical stability.
         """
+
         super().__init__()
         self.eps: float = eps
 
     def forward(self, predictions: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
         """
-        Compute Generalized Dice Loss.
+        Compute Dice Loss.
 
-        :param predictions: Raw logits of shape (B, C, H, W).
+        :param predictions: Model predictions, tensor of shape (B, C, H, W).
         :param mask: Integer labels of shape (B, 1, H, W), with values in [0, C-1].
-
         :return: Scalar loss value (torch.Tensor).
         """
+
         batch_size, num_classes, height, width = predictions.shape
 
         # Convert logits to probabilities
@@ -36,13 +39,16 @@ class DiceLoss(nn.Module):
 
         dice_per_class: list[torch.Tensor] = []
 
+        # Ignore background class (index 0) and compute Dice for other classes
         for class_idx in range(1, num_classes):
+            # Select probability map and one-hot mask for the given class: (B, H, W)
             prediction_class = pred_probs[:, class_idx]
             mask_class = target_one_hot[:, class_idx]
 
             intersection: torch.Tensor = (prediction_class * mask_class).sum()
             union: torch.Tensor = prediction_class.sum() + mask_class.sum()
 
+            # Dice coefficient for the class, then convert to loss (1 - Dice)
             dice = (2.0 * intersection + self.eps) / (union + self.eps)
             dice_per_class.append(1 - dice)
 
@@ -50,41 +56,55 @@ class DiceLoss(nn.Module):
 
 
 class FocalLoss(nn.Module):
+    """
+    Focal loss for multi-class semantic segmentation. It is a modification of
+    cross-entropy loss that down-weights well-classified pixels and focuses on
+    hard examples. It is especially useful for class-imbalanced segmentation tasks.
+    """
     def __init__(self, gamma: float = 2.0):
         """
-        Focal Loss for multiclass segmentation.
-
-        Reduces the relative loss for well-classified pixels and focuses processes
-        on hard examples.
+        Focal Loss constructor.
 
         :param gamma: Focusing parameter. Higher gamma increases emphasis on hard pixels.
         """
+
         super().__init__()
         self.gamma: float = gamma
 
     def forward(self, predictions: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
         """
+        Compute the focal loss.
+
         :param predictions: (B, C, H, W) raw logits.
         :param mask: (B, H, W) integer labels.
-
         :return: Scalar focal loss.
         """
+
         # Standard cross-entropy per pixel
-        ce_loss: torch.Tensor = F.cross_entropy(predictions, mask, reduction="none")
+        cross_entropy: torch.Tensor = F.cross_entropy(predictions, mask, reduction="none")
 
         # Convert cross-entropy to probability term
-        pt: torch.Tensor = torch.exp(-ce_loss)
-
-        focal_loss: torch.Tensor = (1 - pt) ** self.gamma * ce_loss
+        probability_term: torch.Tensor = torch.exp(-cross_entropy)
+        focal_loss: torch.Tensor = (1 - probability_term) ** self.gamma * cross_entropy
 
         return focal_loss.mean()
 
 
 class CombinedLoss(nn.Module):
-    def __init__(self, eps: float, gamma: float = 2.0, dice_weight: float = 0.5, focal_weight: float = 0.5):
-        """
-        Weighted combination of Generalized Dice Loss and Focal Loss.
+    """
+    This loss function linearly combines two different loss functions:
 
+    - Dice loss, which focuses on overlap between prediction and ground truth
+      and is robust to class imbalance at the region level.
+
+    - Focal loss, which emphasizes hard-to-classify pixels and down-weights
+      easy examples at the pixel level.
+    """
+    def __init__(self, eps: float = 1e-6, gamma: float = 2.0, dice_weight: float = 0.5, focal_weight: float = 0.5):
+        """
+        CombinedLoss constructor.
+
+        :param eps: Small constant for numerical stability.
         :param gamma: Gamma parameter for FocalLoss.
         :param dice_weight: Weight of GeneralizedDiceLoss in the final sum.
         :param focal_weight: Weight of FocalLoss in the final sum.
@@ -97,9 +117,10 @@ class CombinedLoss(nn.Module):
 
     def forward(self, predictions: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
         """
-        :param predictions: (B, C, H, W) logits.
-        :param mask: (B, 1, H, W) or (B, H, W) integer labels.
+        Compute the weighted combined loss.
 
+        :param predictions: Tensor of shape (B, C, H, W), model predictions.
+        :param mask: (B, 1, H, W) or (B, H, W) integer labels.
         :return: Weighted combined loss.
         """
 
