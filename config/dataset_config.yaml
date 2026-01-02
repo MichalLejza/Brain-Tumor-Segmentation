@@ -49,13 +49,17 @@ train_transform:
   - name: GaussianNoise
     mean: 0.0
     std: 0.01
+    p: 0.1
   - name: GaussianBlur
     kernel_size: 3
     sigma: 0.1
+    p: 0.1
   - name: GammaCorrection
     gamma_range: [0.9, 1.1]
+    p: 0.1
   - name: BiasFieldAugmentation
     alpha: 0.1
+    p: 0.1
 
 # Augmentation used for validation
 val_transform:

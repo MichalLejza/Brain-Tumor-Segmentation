@@ -8,6 +8,9 @@ from ...config.model_config import ModelConfig, ActivationConfig
 
 
 class UNet(nn.Module):
+    """
+
+    """
     def __init__(self, *,
                  input_channels: int,
                  output_channels: int,
@@ -76,9 +79,9 @@ class UNet(nn.Module):
         self.final_conv = nn.Conv2d(decoder_channels[-1], output_channels, kernel_size=1)
         self._init_weights(initializer)
 
-
     @classmethod
-    def load_from_path(cls, model_config: ModelConfig, activation_config: ActivationConfig, weights_path: str = None) -> 'UNet':
+    def load_from_path(cls, model_config: ModelConfig, activation_config: ActivationConfig,
+                       weights_path: str = None) -> 'UNet':
         """
         Creates a U-Net instance from a config file and loads weights
         from the specified file path. Raises ValueError if weights_path is not provided
@@ -109,7 +112,6 @@ class UNet(nn.Module):
             raise ValueError(f"[WARNING]: No weights found in {weights_path}")
         return model
 
-
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """
         Performs a forward pass through the U-Net model.
@@ -130,7 +132,6 @@ class UNet(nn.Module):
         x = self.decoder(x, skips)
         x = self.final_conv(x)
         return x
-
 
     def _init_weights(self, initializer: dict) -> None:
         """
@@ -157,33 +158,24 @@ class UNet(nn.Module):
             return
 
         def _init(m: nn.Module) -> None:
-            # ---- Convolutional layers -------------------------------------------------
             if isinstance(m, (nn.Conv2d, nn.ConvTranspose2d)):
                 if init_type in ("he", "kaiming"):
-                    # He/Kaiming initialization for ReLU-based networks
                     nn.init.kaiming_normal_(m.weight, mode="fan_out", nonlinearity="relu")
-
                 elif init_type == "xavier":
                     gain = float(init_cfg.get("gain", 1.0))
                     nn.init.xavier_normal_(m.weight, gain=gain)
-
                 elif init_type == "orthogonal":
                     gain = float(init_cfg.get("gain", 1.0))
                     nn.init.orthogonal_(m.weight, gain=gain)
-
                 elif init_type == "normal":
                     mean = float(init_cfg.get("mean", 0.0))
                     std = float(init_cfg.get("std", 0.02))
                     nn.init.normal_(m.weight, mean=mean, std=std)
-
                 else:
-                    # Fallback: He init as a reasonable default
                     nn.init.kaiming_normal_(m.weight, mode="fan_out", nonlinearity="relu")
-
                 if m.bias is not None:
                     nn.init.zeros_(m.bias)
 
-            # ---- Normalization layers ------------------------------------------------
             elif isinstance(m, (nn.BatchNorm2d, nn.InstanceNorm2d)):
                 # Set gamma (weight) to 1 and beta (bias) to 0
                 if hasattr(m, "weight") and m.weight is not None:
@@ -193,7 +185,6 @@ class UNet(nn.Module):
 
         self.apply(_init)
 
-
     def __repr__(self) -> str:
         """
 
@@ -202,7 +193,7 @@ class UNet(nn.Module):
         total_params = sum(p.numel() for p in self.parameters())
         trainable_params = sum(p.numel() for p in self.parameters() if p.requires_grad)
 
-        total_memory_mb = (total_params * 4) / 1024**2
+        total_memory_mb = (total_params * 4) / 1024 ** 2
         info = [
             f"Model: {self.__class__.__name__}",
             f"Total parameters: {total_params:,}",

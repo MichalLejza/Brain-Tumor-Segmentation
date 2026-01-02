@@ -6,9 +6,9 @@ def generate_unique_dir(base_path: str, name: str) -> str:
     """
     Generates a unique directory name if one already exists.
     Example:
-        runs/Experiment → exists
-        runs/Experiment-1 → exists
-        runs/Experiment-2 → created
+        runs/Experiment -> exists
+        runs/Experiment-1 -> exists
+        runs/Experiment-2 -> created
     """
     base = Path(base_path) / name
     if not base.exists():

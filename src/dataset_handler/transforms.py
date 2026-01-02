@@ -9,15 +9,17 @@ from src.config.dataset_config import TransformsConfig
 
 
 class GaussianNoise:
-    def __init__(self, mean: float = 0.0, std: float = 0.05):
+    def __init__(self, mean: float = 0.0, std: float = 0.05, p: float = 0.5):
         """
         Additive Gaussian noise applied only to the image tensor. Mask is unchanged.
 
         :param mean: Mean of the Gaussian noise.
         :param std:  Standard deviation of the noise.
+        :param p: Probability of adding noise.
         """
         self.mean: float = mean
         self.std: float = std
+        self.p: float = p
 
     def __call__(self, img: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
         """
@@ -25,9 +27,11 @@ class GaussianNoise:
         :param mask: Segmentation mask tensor of shape (1, H, W), can be None
         :return: tuple(changed_img, mask)
         """
-        noise: torch.Tensor = torch.randn_like(img) * self.std + self.mean
-        img_noisy: torch.Tensor = img + noise
-        return img_noisy, mask
+        if random.random() < self.p:
+            noise: torch.Tensor = torch.randn_like(img) * self.std + self.mean
+            img_noisy: torch.Tensor = img + noise
+            return img_noisy, mask
+        return img, mask
 
     def __repr__(self) -> str:
         """
@@ -38,15 +42,17 @@ class GaussianNoise:
 
 
 class GaussianBlur:
-    def __init__(self, kernel_size: int = 5, sigma: float = 1.0):
+    def __init__(self, kernel_size: int = 5, sigma: float = 1.0, p: float = 0.5):
         """
         Apply Gaussian blur to the image tensor. Mask is unchanged.
 
         :param kernel_size: Size of the Gaussian kernel (odd number).
         :param sigma: Standard deviation of the Gaussian.
+        :param p: Probability of adding blur.
         """
         self.kernel_size: list[int] = [kernel_size, kernel_size]
         self.sigma: list[float] = [sigma, sigma]
+        self.p: float = p
 
     def __call__(self, img: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
         """
@@ -54,8 +60,10 @@ class GaussianBlur:
         :param mask: Segmentation mask tensor of shape (1, H, W), can be None
         :return: tuple (changed_img, mask)
         """
-        blurred: torch.Tensor = F.gaussian_blur(img, kernel_size=self.kernel_size, sigma=self.sigma)
-        return blurred, mask
+        if random.random() < self.p:
+            blurred: torch.Tensor = F.gaussian_blur(img, kernel_size=self.kernel_size, sigma=self.sigma)
+            return blurred, mask
+        return img, mask
 
     def __repr__(self) -> str:
         """
@@ -65,14 +73,16 @@ class GaussianBlur:
 
 
 class GammaCorrection:
-    def __init__(self, gamma_range=[0.7, 1.5]):
+    def __init__(self, gamma_range=[0.7, 1.5], p: float = 0.5):
         """
         Non-linear intensity transformation: img_out = img ** gamma.
         Operates on normalized images.
 
         :param gamma_range: Range from which gamma is sampled.
+        :param p: Probability of adding correction.
         """
         self.gamma_range: list[float] = gamma_range
+        self.p: float = p
 
     def __call__(self, img: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
         """
@@ -80,18 +90,20 @@ class GammaCorrection:
         :param mask: Segmentation mask tensor of shape (1, H, W), can be None
         :return: tuple(changed_img, mask)
         """
-        gamma: float = torch.empty(1).uniform_(*self.gamma_range).item()
-        img_min: torch.Tensor = img.min()
-        img_max: torch.Tensor = img.max()
+        if random.random() < self.p:
+            gamma: float = torch.empty(1).uniform_(*self.gamma_range).item()
+            img_min: torch.Tensor = img.min()
+            img_max: torch.Tensor = img.max()
 
-        if img_max - img_min < 1e-8:
-            return img, mask
+            if img_max - img_min < 1e-8:
+                return img, mask
 
-        img_norm: torch.Tensor = (img - img_min) / (img_max - img_min)
-        img_gamma: torch.Tensor = img_norm ** gamma
-        img_out: torch.Tensor = img_gamma * (img_max - img_min) + img_min
+            img_norm: torch.Tensor = (img - img_min) / (img_max - img_min)
+            img_gamma: torch.Tensor = img_norm ** gamma
+            img_out: torch.Tensor = img_gamma * (img_max - img_min) + img_min
+            return img_out, mask
 
-        return img_out, mask
+        return img, mask
 
     def __repr__(self) -> str:
         """
@@ -101,30 +113,33 @@ class GammaCorrection:
 
 
 class BiasFieldAugmentation:
-    def __init__(self, alpha: float = 0.5):
+    def __init__(self, alpha: float = 0.5, p: float = 0.5):
         """
         Apply smooth multiplicative bias field: img *= field
 
         :param alpha: Strength of the bias field.
+        :param p: Probability of adding bias field.
         """
         self.alpha: float = alpha
+        self.p: float = p
 
-    def __call__(self, image: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
+    def __call__(self, img: torch.Tensor, mask: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor | None]:
         """
-        :param image: Image tensor of shape (C, H, W)
+        :param img: Image tensor of shape (C, H, W)
         :param mask: Segmentation mask tensor of shape (1, H, W), can be None
         :return:
         """
-        modalities, height, width = image.shape
 
-        field: torch.Tensor = torch.randn(modalities, height // 32, width // 32, device=image.device)
-        field = nnF.interpolate(field.unsqueeze(1), size=(height, width), mode='bilinear', align_corners=False)
-        field = field.squeeze(1)
-        field = torch.exp(self.alpha * field)
+        if random.random() < self.p:
+            modalities, height, width = img.shape
+            field: torch.Tensor = torch.randn(modalities, height // 32, width // 32, device=img.device)
+            field = nnF.interpolate(field.unsqueeze(1), size=(height, width), mode='bilinear', align_corners=False)
+            field = field.squeeze(1)
+            field = torch.exp(self.alpha * field)
+            img_aug: torch.Tensor = img * field
+            return img_aug, mask
 
-        img_aug: torch.Tensor = image * field
-
-        return img_aug, mask
+        return img, mask
 
     def __repr__(self) -> str:
         """
@@ -401,79 +416,49 @@ class Transforms:
         """
         Initialize the transform pipeline from the config.
 
-        :param transform_config: A TransformsList object containing a list
-                                 of transform definitions with parameters.
+        :param transform_config: A TransformsList object containing a list of transform with parameters.
         """
+
         self.transforms: list = []
 
         for transform in transform_config.transforms:
             name = transform.get("name")
 
-            # Resize transform
             if name == "Resize":
-                self.transforms.append(
-                    Resize(height=transform["height"], width=transform["width"])
-                )
-
-            # Convert numpy arrays to Torch tensors
+                self.transforms.append(Resize(height=transform["height"], width=transform["width"]))
             elif name == "ToTensor":
                 self.transforms.append(ToTensor())
-
-            # Vertical Flip
             elif name == "RandomVerticalFlip":
-                self.transforms.append(
-                    RandomVerticalFlip(probability=transform.get('probability', 0.5))
-                )
-
-            # Horizontal flip
+                self.transforms.append(RandomVerticalFlip(probability=transform.get('probability', 0.5)))
             elif name == "RandomHorizontalFlip":
                 probability: float = transform.get("probability", 0.5)
-                self.transforms.append(
-                    RandomHorizontalFlip(probability=probability)
-                )
-
-            # Rotation
+                self.transforms.append(RandomHorizontalFlip(probability=probability))
             elif name == "RandomRotation":
                 degrees: int = transform.get("degrees", 0)
-                self.transforms.append(
-                    RandomRotation(degrees=degrees)
-                )
-
-            # Intensity normalization
+                self.transforms.append(RandomRotation(degrees=degrees))
             elif name == "Normalize":
                 p_min: float = transform.get("p_min", 0.5)
                 p_max: float = transform.get("p_max", 99.5)
                 eps: float = float(transform.get("eps", 1e-8))
-                self.transforms.append(
-                    Normalize(percentile_min=p_min, percentile_max=p_max, epsilon=eps)
-                )
-
+                self.transforms.append(Normalize(percentile_min=p_min, percentile_max=p_max, epsilon=eps))
             elif name == "GaussianNoise":
                 mean: float = float(transform.get("mean", 0.0))
                 std: float = float(transform.get("std", 0.0))
-                self.transforms.append(
-                    GaussianNoise(mean=mean, std=std)
-                )
-
+                p: float = float(transform.get("p", 0.0))
+                self.transforms.append(GaussianNoise(mean=mean, std=std, p=p))
             elif name == "GaussianBlur":
                 kernel_size: int = transform.get("kernel_size", 5)
                 sigma: float = float(transform.get("sigma", 1.0))
-                self.transforms.append(
-                    GaussianBlur(kernel_size=kernel_size, sigma=sigma)
-                )
-
+                p: float = float(transform.get("p", 0.0))
+                self.transforms.append(GaussianBlur(kernel_size=kernel_size, sigma=sigma, p=p))
             elif name == "GammaCorrection":
-                gamma_range = tuple(transform.get("gamma_range", (0.7, 1.5)))
-                self.transforms.append(
-                    GammaCorrection(gamma_range=gamma_range)
-                )
-
+                gamma_range = transform.get("gamma_range", [0.7, 1.5])
+                p: float = float(transform.get("p", 0.0))
+                self.transforms.append(GammaCorrection(gamma_range=gamma_range, p=p))
             elif name == "BiasFieldAugmentation":
                 alpha: float = float(transform.get("alpha", 1.0))
-                self.transforms.append(
-                    BiasFieldAugmentation(alpha=alpha)
-                )
-
+                p: float = float(transform.get("p", 0.0))
+                self.transforms.append(BiasFieldAugmentation(alpha=alpha, p=p))
             else:
                 raise ValueError(f"Unknown transform name: {name}")
 
