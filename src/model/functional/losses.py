@@ -61,6 +61,7 @@ class FocalLoss(nn.Module):
     cross-entropy loss that down-weights well-classified pixels and focuses on
     hard examples. It is especially useful for class-imbalanced segmentation tasks.
     """
+
     def __init__(self, gamma: float = 2.0):
         """
         Focal Loss constructor.
@@ -100,6 +101,7 @@ class CombinedLoss(nn.Module):
     - Focal loss, which emphasizes hard-to-classify pixels and down-weights
       easy examples at the pixel level.
     """
+
     def __init__(self, eps: float = 1e-6, gamma: float = 2.0, dice_weight: float = 0.5, focal_weight: float = 0.5):
         """
         CombinedLoss constructor.
@@ -109,6 +111,7 @@ class CombinedLoss(nn.Module):
         :param dice_weight: Weight of GeneralizedDiceLoss in the final sum.
         :param focal_weight: Weight of FocalLoss in the final sum.
         """
+
         super().__init__()
         self.dice_loss = DiceLoss(eps=eps)
         self.focal_loss = FocalLoss(gamma=gamma)
