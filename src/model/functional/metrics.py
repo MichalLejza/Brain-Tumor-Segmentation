@@ -5,32 +5,32 @@ from scipy.ndimage import binary_erosion, distance_transform_edt
 
 def dice_score(predictions: torch.Tensor, mask: torch.Tensor, num_classes: int, eps: float = 1e-6) -> dict:
     """
-    Computes the Dice Score for each class separately and the global mean Dice.
+    Computes dice score for each class separately and then global mean Dice.
 
     Dice formula: Dice = (2 * TP) / (2 * TP + FP + FN)
 
     :param predictions: PyTorch Tensor representing model output of shape (B, C, H, W)
     :param mask: PyTorch Tensor representing ground truth mask of shape (B, 1, H, W)
     :param num_classes: Number of classes
-    :param eps: Epsilon - very small number to avoid division by zero
+    :param eps: Epsilon, very small number to avoid division by zero
     :return: dict("per_class": {class_idx: dice_value, ...}, "mean": mean_dice)
     """
+
     # Convert predictions to predicted Labels (B, H, W)
     predictions_labels: torch.Tensor = torch.argmax(predictions, dim=1)
-
     dice_per_class: list[torch.Tensor] = []
     per_class_results: dict[int, float] = {}
 
     for class_idx in range(num_classes):
-        # Binary masks for this class
+        # Binary masks for this class (1 where class matches, else 0)
         prediction_class: torch.Tensor = (predictions_labels == class_idx).float()
         mask_class: torch.Tensor = (mask == class_idx).float()
 
-        # Flatten spatial dims to (B, H*W)
+        # Flatten dims to (B, H*W)
         predictions_flatten: torch.Tensor = prediction_class.view(prediction_class.size(0), -1)
         mask_flatten: torch.Tensor = mask_class.view(mask_class.size(0), -1)
 
-        # Compute: intersection = TP, union = TP + FP + FN
+        # Compute intersection and union
         intersection: torch.Tensor = (predictions_flatten * mask_flatten).sum(dim=1)
         union: torch.Tensor = predictions_flatten.sum(dim=1) + mask_flatten.sum(dim=1)
 
@@ -42,29 +42,24 @@ def dice_score(predictions: torch.Tensor, mask: torch.Tensor, num_classes: int, 
         per_class_results[class_idx] = dice_mean.item()
 
     mean_value = torch.stack(dice_per_class).mean()
-
-    return {
-        "per_class": per_class_results,
-        "mean": mean_value.item()
-    }
+    return {"per_class": per_class_results, "mean": mean_value.item()}
 
 
 def iou_score(predictions: torch.Tensor, mask: torch.Tensor, num_classes: int, eps: float = 1e-6) -> dict:
     """
-    Computes the Intersection-over-Union (IoU) score for each class separately
-    and returns both the per-class IoU values and the overall mean IoU.
+    Computes the Intersection over Union (IoU) score for each class separately and the overall mean IoU.
 
     IoU formula: IoU = TP / (TP + FP + FN)
 
     :param predictions: PyTorch Tensor representing model output of shape (B, C, H, W)
     :param mask: PyTorch Tensor representing ground truth mask of shape (B, 1, H, W)
     :param num_classes: Number of classes
-    :param eps: Epsilon - very small number to avoid division by zero
+    :param eps: Epsilon, very small number to avoid division by zero
     :return: dict("per_class": {class_idx: iou_value, ...}, "mean": mean_iou)
     """
+
     # Convert logits to predicted labels (B, H, W)
     predicted_labels: torch.Tensor = torch.argmax(predictions, dim=1)
-
     per_class_results: dict[int, float] = {}
     iou_per_class: list[torch.Tensor] = []
 
@@ -73,124 +68,104 @@ def iou_score(predictions: torch.Tensor, mask: torch.Tensor, num_classes: int, e
         predicted_class: torch.Tensor = (predicted_labels == class_idx).float()
         mask_class: torch.Tensor = (mask == class_idx).float()
 
-        # Flatten spatial dimensions → shape (B, H*W)
+        # Flatten dims to (B, H*W)
         predicted_flat: torch.Tensor = predicted_class.view(predicted_class.size(0), -1)
         mask_flat: torch.Tensor = mask_class.view(mask_class.size(0), -1)
 
-        # Compute: intersection = TP, union = TP + FP + FN
+        # Compute intersection and union
         intersection: torch.Tensor = (predicted_flat * mask_flat).sum(dim=1)
         union: torch.Tensor = (predicted_flat.sum(dim=1) + mask_flat.sum(dim=1) - intersection)
 
-        # IoU for each item in batch, then averaged over batch
+        # IoU for each item in batch and mean
         iou_value: torch.Tensor = (intersection + eps) / (union + eps)
         iou_mean: torch.Tensor = iou_value.mean()
 
         iou_per_class.append(iou_mean)
         per_class_results[class_idx] = iou_mean.item()
 
-    # Global mean across all classes
     mean_iou: torch.Tensor = torch.stack(iou_per_class).mean()
-
-    return {
-        "per_class": per_class_results,
-        "mean": mean_iou.item()
-    }
+    return {"per_class": per_class_results, "mean": mean_iou.item()}
 
 
 def recall(predictions: torch.Tensor, mask: torch.Tensor, num_classes: int, eps: float = 1e-6) -> dict:
     """
-    Computes the Recall (Sensitivity, True Positive Rate) for each class and returns both per-class
-    results and the overall mean Recall.
+    Computes the Recall for each class and returns per-class results and the overall mean Recall.
 
     Recall formula: Recall = TP / (TP + FN)
 
     :param predictions: PyTorch Tensor representing model output of shape (B, C, H, W)
     :param mask: PyTorch Tensor representing ground truth mask of shape (B, 1, H, W)
     :param num_classes: Number of classes
-    :param eps: Epsilon - very small number to avoid division by zero
+    :param eps: Epsilon, very small number to avoid division by zero
     :return: dict("per_class": {class_idx: recall_value, ...}, "mean": mean_recall)
     """
-    # Convert logits → predicted class labels
-    predicted_labels: torch.Tensor = torch.argmax(predictions, dim=1)  # (B, H, W)
 
+    # Convert logits to predicted labels (B, H, W)
+    predicted_labels: torch.Tensor = torch.argmax(predictions, dim=1)  # (B, H, W)
     recall_values: list[torch.Tensor] = []
     per_class_results: dict[int, float] = {}
 
     for class_idx in range(num_classes):
-        # Binary maps for this class
+        # Binary mask for this class (1 where class matches, else 0)
         predicted_class: torch.Tensor = (predicted_labels == class_idx).float()
         mask_class: torch.Tensor = (mask == class_idx).float()
 
-        # Flatten spatial dimension → shape (B, H*W)
+        # Flatten dims to (B, H*W)
         predicted_flat: torch.Tensor = predicted_class.view(predicted_class.size(0), -1)
         mask_flat: torch.Tensor = mask_class.view(mask_class.size(0), -1)
 
-        # True positives and false negatives
         tp: torch.Tensor = (predicted_flat * mask_flat).sum(dim=1)
         fn: torch.Tensor = ((1 - predicted_flat) * mask_flat).sum(dim=1)
 
-        # Recall for each batch sample, then averaged
         recall_value: torch.Tensor = (tp + eps) / (tp + fn + eps)
         recall_mean: torch.Tensor = recall_value.mean()
 
         recall_values.append(recall_mean)
         per_class_results[class_idx] = recall_mean.item()
 
-    # Mean recall across all classes
     mean_recall: torch.Tensor = torch.stack(recall_values).mean()
-
-    return {
-        "per_class": per_class_results,
-        "mean": mean_recall.item()
-    }
+    return {"per_class": per_class_results, "mean": mean_recall.item()}
 
 
 def specificity(predictions: torch.Tensor, mask: torch.Tensor, num_classes: int, eps: float = 1e-6) -> dict:
     """
-    Computes Specificity (True Negative Rate) for each class and returns
-    both per-class results and the mean Specificity.
+    Computes Specificity for each class and returns per-class and the mean Specificity.
 
     Specificity formula: Specificity = TN / (TN + FP)
 
     :param predictions: PyTorch Tensor representing model output of shape (B, C, H, W)
     :param mask: PyTorch Tensor representing ground truth mask of shape (B, 1, H, W)
     :param num_classes: Number of classes
-    :param eps: Epsilon - very small number to avoid division by zero
+    :param eps: Epsilon, very small number to avoid division by zero
     :return: dict("per_class": {class_idx: specificity_value, ...}, "mean": mean_specificity)
     """
+
     # Convert logits into predicted class labels
     predicted_labels: torch.Tensor = torch.argmax(predictions, dim=1)  # (B, H, W)
-
     specificity_values: list[torch.Tensor] = []
     per_class_results: dict[int, float] = {}
 
     for class_idx in range(num_classes):
-        # Binary maps for selected class
+        # Binary mask for this class (1 where class matches, else 0)
         predicted_class: torch.Tensor = (predicted_labels == class_idx).float()
         mask_class: torch.Tensor = (mask == class_idx).float()
 
-        # Flatten spatial dimension
+        # Flatten dims to (B, H*W)
         predicted_flat: torch.Tensor = predicted_class.view(predicted_class.size(0), -1)
         mask_flat: torch.Tensor = mask_class.view(mask_class.size(0), -1)
 
-        # False positives and true negatives
         fp: torch.Tensor = (predicted_flat * (1 - mask_flat)).sum(dim=1)
         tn: torch.Tensor = ((1 - predicted_flat) * (1 - mask_flat)).sum(dim=1)
 
-        # Specificity computation
         specificity_value: torch.Tensor = (tn + eps) / (tn + fp + eps)
         specificity_mean: torch.Tensor = specificity_value.mean()
 
         specificity_values.append(specificity_mean)
         per_class_results[class_idx] = specificity_mean.item()
 
-    # Compute mean across all classes
     mean_specificity: torch.Tensor = torch.stack(specificity_values).mean()
 
-    return {
-        "per_class": per_class_results,
-        "mean": mean_specificity.item()
-    }
+    return {"per_class": per_class_results, "mean": mean_specificity.item()}
 
 
 def precision(predictions: torch.Tensor, mask: torch.Tensor, num_classes: int, eps: float = 1e-6) -> dict:
@@ -202,48 +177,40 @@ def precision(predictions: torch.Tensor, mask: torch.Tensor, num_classes: int, e
     :param predictions: PyTorch Tensor representing model output of shape (B, C, H, W)
     :param mask: PyTorch Tensor representing ground truth mask of shape (B, 1, H, W)
     :param num_classes: Number of classes
-    :param eps: Epsilon - very small number to avoid division by zero
+    :param eps: Epsilon, very small number to avoid division by zero
     :return: dict("per_class": {class_idx: precision_value, ...}, "mean": mean_precision)
     """
+
     # Convert logits to predicted labels (B, H, W)
     predicted_labels: torch.Tensor = torch.argmax(predictions, dim=1)
-
     precision_values: list[torch.Tensor] = []
     per_class_results: dict[int, float] = {}
 
     for class_idx in range(num_classes):
-        # Create binary masks for the class
+        # Binary mask for this class (1 where class matches, else 0)
         predicted_class: torch.Tensor = (predicted_labels == class_idx).float()
         mask_class: torch.Tensor = (mask == class_idx).float()
 
-        # Flatten spatial dimensions
+        # Flatten dims to (B, H*W)
         predicted_flat: torch.Tensor = predicted_class.view(predicted_class.size(0), -1)
         mask_flat: torch.Tensor = mask_class.view(mask_class.size(0), -1)
 
-        # True positives and false positives
         tp: torch.Tensor = (predicted_flat * mask_flat).sum(dim=1)
         fp: torch.Tensor = (predicted_flat * (1 - mask_flat)).sum(dim=1)
 
-        # Precision calculation
         precision_value: torch.Tensor = (tp + eps) / (tp + fp + eps)
         precision_mean: torch.Tensor = precision_value.mean()
 
         precision_values.append(precision_mean)
         per_class_results[class_idx] = precision_mean.item()
 
-    # Mean precision across all classes
     mean_precision: torch.Tensor = torch.stack(precision_values).mean()
-
-    return {
-        "per_class": per_class_results,
-        "mean": mean_precision.item()
-    }
+    return {"per_class": per_class_results, "mean": mean_precision.item()}
 
 
 def hd95(predictions: torch.Tensor, mask: torch.Tensor, num_classes: int, spacing: tuple[float, float] = (1.0, 1.0)) -> dict:
     """
-    Computes 95th percentile Hausdorff Distance (HD95) using surface distances,
-    similar to implementations used in medical imaging toolkits (e.g. MONAI).
+    Computes 95th percentile Hausdorff Distance (HD95) using surface distances.
 
     :param predictions: PyTorch Tensor representing model output of shape (B, C, H, W)
     :param mask: PyTorch Tensor representing ground truth mask of shape (B, 1, H, W)
@@ -251,6 +218,7 @@ def hd95(predictions: torch.Tensor, mask: torch.Tensor, num_classes: int, spacin
     :param spacing: Physical voxel spacing (dy, dx). Default assumes isotropic spacing 1.0.
     :return: dict("per_class": {class_idx: hd95_value, ...}, "mean": mean_hd95)
     """
+
     # Convert logits to predicted labels: (B, H, W)
     predicted_labels: torch.Tensor = torch.argmax(predictions, dim=1).cpu()
 
@@ -321,20 +289,19 @@ def hd95(predictions: torch.Tensor, mask: torch.Tensor, num_classes: int, spacin
             hd95_values.append(torch.tensor(hd95_value))
 
     mean_hd95: float = float(torch.stack(hd95_values).mean())
-
-    return {
-        "per_class": per_class_results,
-        "mean": mean_hd95
-    }
+    return {"per_class": per_class_results, "mean": mean_hd95}
 
 
 def get_metric(name: str):
     """
+    Retrieve a metric function by its name. Function maps a string identifier to a corresponding
+    evaluation metric.
 
-    :param name:
-    :return:
+    :param name: Name of the metric
+    :return: Callable metric function
     """
-    name = name.lower()
+
+    name: str = name.lower()
     if name == "dice_score":
         return dice_score
     elif name == "iou_score":

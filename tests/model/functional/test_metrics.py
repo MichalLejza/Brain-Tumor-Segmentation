@@ -50,7 +50,6 @@ def test_dice_random(dummy_random_prediction):
     for v in res["per_class"].values():
         assert 0.0 <= v <= 1.0
 
-
 def test_dice_perfect(dummy_perfect_prediction):
     y_true, y_pred, num_classes = dummy_perfect_prediction
     res = dice_score(y_pred, y_true, num_classes=num_classes)
@@ -58,7 +57,6 @@ def test_dice_perfect(dummy_perfect_prediction):
     assert torch.isclose(torch.tensor(res["mean"]), torch.tensor(1.0), atol=1e-5)
     for v in res["per_class"].values():
         assert abs(v - 1.0) < 1e-5
-
 
 def test_iou_random(dummy_random_prediction):
     y_true, y_pred, num_classes = dummy_random_prediction
@@ -68,7 +66,6 @@ def test_iou_random(dummy_random_prediction):
     for v in res["per_class"].values():
         assert 0.0 <= v <= 1.0
 
-
 def test_iou_perfect(dummy_perfect_prediction):
     y_true, y_pred, num_classes = dummy_perfect_prediction
     res = iou_score(y_pred, y_true, num_classes=num_classes)
@@ -76,7 +73,6 @@ def test_iou_perfect(dummy_perfect_prediction):
     assert abs(res["mean"] - 1.0) < 1e-5
     for v in res["per_class"].values():
         assert abs(v - 1.0) < 1e-5
-
 
 def test_recall_random(dummy_random_prediction):
     y_true, y_pred, num_classes = dummy_random_prediction
@@ -86,13 +82,11 @@ def test_recall_random(dummy_random_prediction):
     for v in res["per_class"].values():
         assert 0.0 <= v <= 1.0
 
-
 def test_recall_perfect(dummy_perfect_prediction):
     y_true, y_pred, num_classes = dummy_perfect_prediction
     res = recall(y_pred, y_true, num_classes=num_classes)
 
     assert abs(res["mean"] - 1.0) < 1e-5
-
 
 def test_specificity_random(dummy_random_prediction):
     y_true, y_pred, num_classes = dummy_random_prediction
@@ -102,20 +96,17 @@ def test_specificity_random(dummy_random_prediction):
     for v in res["per_class"].values():
         assert 0.0 <= v <= 1.0
 
-
 def test_specificity_perfect(dummy_perfect_prediction):
     y_true, y_pred, num_classes = dummy_perfect_prediction
     res = specificity(y_pred, y_true, num_classes=num_classes)
 
     assert abs(res["mean"] - 1.0) < 1e-5
 
-
 def test_hd95_random(dummy_random_prediction):
     y_true, y_pred, num_classes = dummy_random_prediction
     res = hd95(y_pred, y_true, num_classes=num_classes)
 
     assert res["mean"] >= 0.0  # HD95 cannot be negative
-
 
 def test_hd95_perfect(dummy_perfect_prediction):
     y_true, y_pred, num_classes = dummy_perfect_prediction
