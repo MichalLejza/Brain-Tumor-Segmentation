@@ -5,15 +5,8 @@ from torch.utils.data import DataLoader
 from tqdm import tqdm
 
 
-def validate_one_epoch(
-    *,
-    model: nn.Module,
-    loader: DataLoader,
-    val_metrics: dict[str, Callable[..., dict[str, Any]]],
-    device: torch.device,
-    loss_fn: nn.Module,
-    num_classes: int,
-) -> tuple[float, dict[str, dict[str, Any]]]:
+def validate_one_epoch(*, model: nn.Module, loader: DataLoader, val_metrics: dict[str, Callable[..., dict[str, Any]]],
+                       device: torch.device, loss_fn: nn.Module, num_classes: int) -> tuple[float, dict[str, dict[str, Any]]]:
     """
     Run model validation for a single epoch and compute validation metrics.
 

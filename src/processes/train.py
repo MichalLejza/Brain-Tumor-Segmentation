@@ -1,4 +1,6 @@
 import json
+import os
+import re
 from pathlib import Path
 from typing import Any, Callable
 
@@ -82,16 +84,26 @@ def save_metrics(experiment_path: str, filename: str, metrics: dict, epoch: int)
         json.dump(metrics_dict, f, indent=4)
 
 
-def load_checkpoint(experiment_path: str, filename: str) -> dict:
+def load_latest_checkpoint(experiment_path: str) -> dict:
     """
+    Loads the checkpoint with the highest epoch number from experiment_path/checkpoints.
+    Expected filename format: epoch_X.pt
+    """
+    checkpoints_dir = Path(experiment_path) / "checkpoints"
 
-    :param experiment_path:
-    :param filename:
-    :return:
-    """
-    path = Path(experiment_path) / "checkpoints" / filename
-    checkpoint = torch.load(path, map_location=torch.device("cpu"))
-    print(f"[CHECKPOINT] Loaded checkpoint from {path}")
+    pattern = re.compile(r"epoch_(\d+)\.pt")
+
+    checkpoints = []
+    for file in checkpoints_dir.iterdir():
+        match = pattern.fullmatch(file.name)
+        if match:
+            epoch = int(match.group(1))
+            checkpoints.append((epoch, file))
+
+    latest_epoch, latest_checkpoint = max(checkpoints, key=lambda x: x[0])
+    checkpoint = torch.load(latest_checkpoint, map_location=torch.device("cpu"))
+    print(f"[CHECKPOINT] Loaded checkpoint from {latest_checkpoint} (epoch {latest_epoch})")
+
     return checkpoint
 
 
@@ -202,6 +214,7 @@ def fit(model: nn.Module, optimizer: torch.optim.Optimizer, loss_function: nn.Mo
     :param experiments_path:
     :return:
     """
+
     train_metrics_names = list(train_metrics.keys())
     val_metrics_names = list(val_metrics.keys())
     best_val_score = float("inf")
@@ -247,5 +260,59 @@ def fit(model: nn.Module, optimizer: torch.optim.Optimizer, loss_function: nn.Mo
                             model=model, optimizer=optimizer, scheduler=scheduler, scaler=scaler)
 
 
-def resume_fit():
-    pass
+def resume_fit(model: nn.Module, optimizer: torch.optim.Optimizer, loss_function: nn.Module, train_metrics: dict,
+               val_metrics: dict, device: str, train_loader: DataLoader, val_loader: DataLoader, epochs: int = 40,
+               scheduler = None, mixed_precision: bool = True, start_epoch: int = 1, experiment_name: str = "U-Net",
+               experiments_path: str = None) -> None:
+
+    experiment_path = os.path.join(experiments_path, experiment_name)
+    checkpoint = load_latest_checkpoint(experiment_path)
+
+    scaler = torch.amp.GradScaler(device=device, enabled=mixed_precision)
+    train_metrics_names = list(train_metrics.keys())
+    val_metrics_names = list(val_metrics.keys())
+    device = torch.device(device)
+
+    model.to(device)
+
+    start_epoch = checkpoint["epoch"] + 1
+    best_val_score = checkpoint["best_metric"]
+    model.load_state_dict(checkpoint["model"])
+    scaler.load_state_dict(checkpoint["scaler"])
+    optimizer.load_state_dict(checkpoint["optimizer"])
+    scheduler.load_state_dict(checkpoint["scheduler"])
+
+    for epoch in range(start_epoch, epochs + 1):
+        print(f"\n===== Epoch {epoch}/{epochs} =====")
+        loss_train, metrics_train = train_one_epoch(model=model, loader=train_loader, train_metrics=train_metrics,
+                                                    device=device, optimizer=optimizer, loss_fn=loss_function,
+                                                    mixed_precision=mixed_precision, scaler=scaler, num_classes=4)
+        loss_val, metrics_val = validate_one_epoch(model=model, loader=val_loader, val_metrics=val_metrics,
+                                                   device=device, loss_fn=loss_function, num_classes=4)
+
+        train_metrics_str = " | ".join(f"{name}: {metrics_train[name]['mean']:.4f}" for name in train_metrics_names)
+        val_metrics_str = " | ".join(f"{name}: {metrics_val[name]['mean']:.4f}" for name in val_metrics_names)
+
+        print(f"[TRAIN] loss: {loss_train:.4f} | {train_metrics_str}")
+        print(f"[VAL]   loss: {loss_val:.4f} | {val_metrics_str}")
+
+        if scheduler is not None:
+            scheduler.step()
+
+        current_lr = optimizer.param_groups[0]["lr"]
+        print(f"Current LR: {current_lr:.6e}")
+
+        metrics_payload = {
+            "train": {"loss": loss_train, "metrics": metrics_train},
+            "val": {"loss": loss_val, "metrics": metrics_val}
+        }
+        save_metrics(experiment_path=experiment_path, filename=f"epoch_{epoch}.json", metrics=metrics_payload, epoch=epoch)
+        save_weights(experiment_path=experiment_path, filename=f"epoch_{epoch}.pt", model=model)
+        save_checkpoint(experiment_path=experiment_path, filename=f"epoch_{epoch}.pt", epoch=epoch, best_metric=loss_val,
+                        model=model, optimizer=optimizer, scheduler=scheduler, scaler=scaler)
+
+        if loss_val < best_val_score:
+            best_val_score = loss_val
+            save_weights(experiment_path=experiment_path, filename=f"best.pt", model=model)
+            save_checkpoint(experiment_path=experiment_path, filename=f"best.pt", epoch=epoch, best_metric=loss_val,
+                            model=model, optimizer=optimizer, scheduler=scheduler, scaler=scaler)
