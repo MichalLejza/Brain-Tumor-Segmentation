@@ -120,7 +120,6 @@ class ConvBlock(nn.Module):
         return main_info + layers_repr + closing
 
 
-
 class DownBlock(nn.Module):
     """
     Downsampling block used in encoder. This block performs two main operations:
@@ -167,7 +166,6 @@ class DownBlock(nn.Module):
         """
         return (f"{self.conv_block}\n\t  MaxPool2d(\n"
                 f"\t\t  kernel_size: 2, stride: 2\n\t  )")
-
 
 
 class UpBlock(nn.Module):
@@ -224,7 +222,6 @@ class UpBlock(nn.Module):
                 f"\t\tin_channels:{self.in_channels}, "
                 f"out_channels: {self.out_channels}, kernel_size: 2, stride: 2\n\t  )"
                 f"\n\t  {self.conv_block_with_skip}")
-
 
 
 class MiddleBlock(nn.Module):

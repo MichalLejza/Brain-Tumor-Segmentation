@@ -4,13 +4,12 @@ from .blocks import UpBlock
 
 
 class Decoder(nn.Module):
-    def __init__(self,
-                 channels: list[int],
-                 activation: dict,
-                 normalization: dict,
-                 dropout: float = 0.0,
-                 use_skip_connections: bool = True):
+    """
+
+    """
+    def __init__(self, channels: list[int], activation: dict, normalization: dict, dropout: float = 0.0, use_skip_connections: bool = True) -> None:
         """
+        Decoder constructor.
 
         :param channels:
         :param activation:
@@ -22,7 +21,6 @@ class Decoder(nn.Module):
         self.use_skip_connections = use_skip_connections
 
         layers: list[nn.Module] = []
-        print()
         for i in range(len(channels) - 1):
             layers.append(
                 UpBlock(

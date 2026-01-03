@@ -11,19 +11,9 @@ class UNet(nn.Module):
     """
 
     """
-    def __init__(self, *,
-                 input_channels: int,
-                 output_channels: int,
-                 encoder_channels: list[int],
-                 middle_channels: int,
-                 decoder_channels: list[int],
-                 activation_encoder: dict,
-                 activation_decoder: dict,
-                 normalization: dict,
-                 dropout: float = 0.0,
-                 use_skip_connections: bool = True,
-                 initializer: dict,
-                 ) -> None:
+    def __init__(self, *, input_channels: int, output_channels: int, encoder_channels: list[int], middle_channels: int,
+                 decoder_channels: list[int], activation_encoder: dict, activation_decoder: dict, normalization: dict,
+                 dropout: float = 0.0, use_skip_connections: bool = True, initializer: dict) -> None:
         """
         Initializes the U-Net architecture.
         The constructor builds three main parts:
@@ -80,8 +70,7 @@ class UNet(nn.Module):
         self._init_weights(initializer)
 
     @classmethod
-    def load_from_path(cls, model_config: ModelConfig, activation_config: ActivationConfig,
-                       weights_path: str = None) -> 'UNet':
+    def load_from_path(cls, model_config: ModelConfig, activation_config: ActivationConfig, weights_path: str = None) -> 'UNet':
         """
         Creates a U-Net instance from a config file and loads weights
         from the specified file path. Raises ValueError if weights_path is not provided
