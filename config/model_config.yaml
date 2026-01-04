@@ -37,22 +37,22 @@ model:
 
 activation:
   encoder:
-    type: "relu"      # Activation function used inside encoder
+    type: "silu"      # Activation function used inside encoder
     types:
       relu:
         inplace: true
-      selu:
+      silu:
         inplace: true
       elu:
         alpha: 1.0
         inplace: true
 
   decoder:
-    type: "relu"      # Activation function used inside decoder
+    type: "silu"      # Activation function used inside decoder
     types:
       relu:
         inplace: true
-      selu:
+      silu:
         inplace: true
       elu:
         alpha: 1.0

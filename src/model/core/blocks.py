@@ -89,8 +89,8 @@ class ConvBlock(nn.Module):
 
         if activation_type == "relu":
             return nn.ReLU(inplace=activation_config.get("inplace", True))
-        elif activation_type == "selu":
-            return nn.SELU(inplace=activation_config.get("inplace", True))
+        elif activation_type == "silu":
+            return nn.SiLU(inplace=activation_config.get("inplace", True))
         elif activation_type == "elu":
             return nn.ELU(alpha=float(activation_config.get("alpha", 0.01)), inplace=activation_config.get("inplace", True))
         else:

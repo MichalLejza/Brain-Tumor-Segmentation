@@ -8,7 +8,6 @@ class Encoder(nn.Module):
     U-Net encoder composed of several DownBlocks. Each block returns:
       - a skip tensor (to be used later in the decoder),
       - a downsampled/encoded tensor forwarded to the next stage.
-
     """
     def __init__(self, in_channels: int, out_channels: list[int], activation: dict, normalization: dict, dropout: float = 0.0) -> None:
         """
@@ -39,6 +38,7 @@ class Encoder(nn.Module):
         :param x: Input tensor.
         :return: List of skip tensors produced by each DownBlock and tensor output from the last DownBlock.
         """
+
         skips: list[torch.Tensor] = []
         for block in self.blocks:
             x_skip, x = block(x)
@@ -49,6 +49,7 @@ class Encoder(nn.Module):
         """
         String representation of the encoder.
         """
+
         info: list[str] = [f"{self.__class__.__name__}("]
         for i, block in enumerate(self.blocks):
             info.append(f"  [{i+1}] {block}")
