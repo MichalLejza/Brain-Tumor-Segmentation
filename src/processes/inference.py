@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 
 import cv2
+import numpy
 import numpy as np
 import torch
 from matplotlib import pyplot as plt
@@ -32,10 +33,7 @@ class SegmentationInference:
             3: (255, 0, 0),
         }
 
-    def predict(
-        self,
-        image: torch.Tensor
-    ) -> torch.Tensor:
+    def predict(self, image: torch.Tensor) -> torch.Tensor:
         prediction = self.model(image)
         prediction = torch.argmax(prediction, dim=1)
         return prediction.squeeze(0).cpu()

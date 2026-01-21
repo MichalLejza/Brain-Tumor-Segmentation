@@ -5,8 +5,8 @@ from src.processes.train import *
 
 
 if __name__ == '__main__':
-    data_config = load_dataset_config("/home/michal/PycharmProjects/PracaInzynierska/config/dataset_config.yaml")
-    model_config = load_model_config("/home/michal/PycharmProjects/PracaInzynierska/config/model_config.yaml")
+    data_config = load_dataset_config("/config/dataset_config.yaml")
+    model_config = load_model_config("/config/model_config.yaml")
 
     unet = build_model(model_config.model, model_config.activations)
 
@@ -27,11 +27,11 @@ if __name__ == '__main__':
     scheduler = build_scheduler(optimizer=optimizer, scheduler_config=model_config.scheduler,
                                 epochs=model_config.training.epochs, steps_per_epoch=len(train_data_handler.get_loader()))
 
-    fit(model=unet, optimizer=optimizer, loss_function=loss_function, train_metrics=train_metrics, val_metrics=val_metrics,
+    resume_fit(model=unet, optimizer=optimizer, loss_function=loss_function, train_metrics=train_metrics, val_metrics=val_metrics,
         device='cuda', train_loader=train_data_handler.get_loader(), val_loader=val_data_handler.get_loader(),
         epochs=50, scheduler=scheduler,
         mixed_precision=True,
         start_epoch=1,
-        experiment_name='U-NET-SILU',
+        experiment_name='U-NET-10',
         experiments_path='/home/michal/PycharmProjects/PracaInzynierska/data'
     )
