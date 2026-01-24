@@ -5,7 +5,7 @@ import torch.nn.functional as nnF
 import torchvision.transforms.functional as F
 
 from torchvision.transforms.v2 import functional as f, InterpolationMode
-from src.config.dataset_config import TransformsConfig
+from src.config import TransformsConfig
 
 
 class GaussianNoise:
@@ -73,7 +73,7 @@ class GaussianBlur:
 
 
 class GammaCorrection:
-    def __init__(self, gamma_range=[0.7, 1.5], p: float = 0.5):
+    def __init__(self, gamma_range=None, p: float = 0.5):
         """
         Non-linear intensity transformation: img_out = img ** gamma.
         Operates on normalized images.
@@ -81,6 +81,8 @@ class GammaCorrection:
         :param gamma_range: Range from which gamma is sampled.
         :param p: Probability of adding correction.
         """
+        if gamma_range is None:
+            gamma_range = [0.7, 1.5]
         self.gamma_range: list[float] = gamma_range
         self.p: float = p
 

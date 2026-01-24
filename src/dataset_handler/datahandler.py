@@ -3,7 +3,7 @@ from torch.utils.data import DataLoader
 from src.dataset_handler.dataset import MedicalDataset
 from src.dataset_handler.dataset_indexer import DatasetIndexer
 from src.dataset_handler.transforms import Transforms
-from src.config.dataset_config import *
+from src.config import *
 
 class DataHandler:
     """
@@ -57,7 +57,7 @@ class DataHandler:
                  f"\tPin memory: {self.loaders_config.pin_memory}\n"
                  f"\tPrefetch factor: {self.loaders_config.prefetch_factor}\n"
                  f"\tDrop last: {self.loaders_config.drop_last}\n)\n"
-                 f"{self.transform}"
+                 f"{self.transform}\n"
                  f"{self.indexer}"
                  )
         return lines
