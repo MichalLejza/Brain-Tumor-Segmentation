@@ -4,7 +4,7 @@ import torch.nn as nn
 from .blocks import MiddleBlock
 from .encoder import Encoder
 from .decoder import Decoder
-from ...config.model_config import ModelConfig, ActivationConfig
+from ...config import ModelConfig, ActivationConfig
 
 
 class UNet(nn.Module):
@@ -13,7 +13,7 @@ class UNet(nn.Module):
     """
     def __init__(self, *, input_channels: int, output_channels: int, encoder_channels: list[int], middle_channels: int,
                  decoder_channels: list[int], activation_encoder: dict, activation_decoder: dict, normalization: dict,
-                 dropout: float = 0.0, use_skip_connections: bool = True, initializer: dict) -> None:
+                 dropout: dict, use_skip_connections: bool = True, initializer: dict) -> None:
         """
         Initializes the U-Net architecture.
         The constructor builds three main parts:

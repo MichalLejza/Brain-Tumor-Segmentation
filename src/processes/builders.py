@@ -6,7 +6,7 @@ from torch import nn
 from src.model.core.model import UNet
 from src.model.functional.losses import CombinedLoss, DiceLoss, FocalLoss
 from src.model.functional.metrics import get_metric
-from src.config.model_config import *
+from src.config import *
 
 
 def build_model(model_config: ModelConfig, activation_config: ActivationConfig) -> nn.Module:

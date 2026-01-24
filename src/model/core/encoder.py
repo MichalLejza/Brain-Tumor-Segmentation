@@ -9,7 +9,7 @@ class Encoder(nn.Module):
       - a skip tensor (to be used later in the decoder),
       - a downsampled/encoded tensor forwarded to the next stage.
     """
-    def __init__(self, in_channels: int, out_channels: list[int], activation: dict, normalization: dict, dropout: float = 0.0) -> None:
+    def __init__(self, in_channels: int, out_channels: list[int], activation: dict, normalization: dict, dropout: dict) -> None:
         """
         Encoder constructor.
 

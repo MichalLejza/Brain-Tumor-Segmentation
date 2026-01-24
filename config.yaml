@@ -1,0 +1,256 @@
+# Unified configuration for: dataset paths, preprocessing/augmentation, dataloaders, model and training setup.
+data_path: '/home/michal/data/MRI'
+
+raw_paths:
+  # Root directory containing raw MRI scans (before any preprocessing).
+  raw_dir: 'raw_copy'
+  # Dataset splits in raw form.
+  train_dir: 'raw_copy/train'
+  val_dir: 'raw_copy/val'
+  test_dir: 'raw_copy/test'
+
+processed_paths:
+  # Root directory containing preprocessed data (after pipeline execution).
+  raw_dir: 'processed_copy'
+  # Dataset splits after preprocessing.
+  train_dir: 'processed_copy/train'
+  val_dir: 'processed_copy/val'
+  test_dir: 'processed_copy/test'
+
+sample_paths:
+  # Reduced / sample dataset used for quick experiments and sanity checks.
+  raw_dir: 'processed_copy'
+  train_dir: 'samples_copy/train'
+  val_dir: 'samples_copy/val'
+  test_dir: 'samples_copy/test'
+
+# Fraction of each split to load (1.0 = use full split).
+dataset_percent:
+  train: 1.0
+  val: 1.0
+  test: 1.0
+
+# Training-time transforms (includes stochastic augmentation).
+train_transform:
+  - name: ToTensor
+  - name: Resize
+    height: 224
+    width: 224
+  - name: RandomHorizontalFlip
+    p: 0.5
+  - name: RandomRotation
+    degrees: 5
+  - name: Normalize
+    # Percentile-based normalization for MRI intensity scaling.
+    p_min: 0.5
+    p_max: 99.5
+    eps: 1e-8
+  - name: GaussianNoise
+    # Low-intensity noise for robustness.
+    mean: 0.0
+    std: 0.01
+    p: 0.1
+  - name: GaussianBlur
+    # Mild blur to reduce sensitivity to high-frequency artifacts.
+    kernel_size: 3
+    sigma: 0.1
+    p: 0.1
+  - name: GammaCorrection
+    # Simulate intensity nonlinearity variations across acquisitions.
+    gamma_range: [0.9, 1.1]
+    p: 0.1
+  - name: BiasFieldAugmentation
+    # Simulate MRI bias field / intensity inhomogeneity.
+    alpha: 0.1
+    p: 0.1
+
+# Validation transforms (deterministic; no augmentation).
+val_transform:
+  - name: ToTensor
+  - name: Resize
+    height: 224
+    width: 224
+  - name: Normalize
+    p_min: 0.5
+    p_max: 99.5
+    eps: 1e-8
+
+# Test transforms (deterministic; mirror validation pipeline).
+test_transform:
+  - name: ToTensor
+  - name: Resize
+    height: 224
+    width: 224
+  - name: Normalize
+    p_min: 0.5
+    p_max: 99.5
+    eps: 1e-8
+
+# DataLoader parameters per split.
+loader:
+  train:
+    batch_size: 16
+    shuffle: true
+    num_workers: 10
+    pin_memory: true
+    persistent_workers: true
+    prefetch_factor: 6
+    drop_last: true
+
+  val:
+    batch_size: 8
+    shuffle: false
+    num_workers: 10
+    pin_memory: true
+    persistent_workers: true
+    prefetch_factor: 2
+    drop_last: false
+
+  test:
+    batch_size: 1
+    shuffle: false
+    num_workers: 10
+    pin_memory: true
+    persistent_workers: false
+    prefetch_factor: 2
+    drop_last: false
+
+model:
+  # Input tensor channels (BraTS: 4 MRI modalities).
+  input_channels: 4
+  # Number of segmentation classes predicted by the model.
+  output_classes: 4
+  # Encoder feature widths per downsampling stage.
+  encoder_channels: [64, 128, 256, 512]
+  # Bottleneck feature width.
+  middle_channels: 1024
+  # Decoder feature widths per upsampling stage.
+  decoder_channels: [512, 256, 128, 64]
+
+  initializer:
+    # Global weight initialization strategy.
+    type: "he"
+    types:
+      he:
+        # Kaiming/He init (recommended for ReLU-like activations).
+        note: "He initialization for ReLU-based networks"
+      xavier:
+        # Xavier/Glorot init with optional gain.
+        gain: 1.0
+      orthogonal:
+        # Orthogonal init with optional gain.
+        gain: 1.0
+
+  normalization:
+    # Normalization applied across the network.
+    type: "batch"
+    types:
+      batch:
+        eps: 1.0e-5
+        momentum: 0.1
+      instance:
+        eps: 1e-5
+
+  dropout:
+    # Dropout probability used consistently in configured blocks.
+    rate: 0.01
+
+activation:
+  encoder:
+    # Activation used in encoder blocks.
+    type: "silu"
+    types:
+      relu:
+        inplace: true
+      silu:
+        inplace: true
+      elu:
+        alpha: 1.0
+        inplace: true
+
+  decoder:
+    # Activation used in decoder blocks.
+    type: "silu"
+    types:
+      relu:
+        inplace: true
+      silu:
+        inplace: true
+      elu:
+        alpha: 1.0
+        inplace: true
+
+loss:
+  # Primary loss configuration used during training.
+  type: "combined"
+  types:
+    dice:
+      eps: 1.0e-6
+    focal:
+      # Controls down-weighting of easy examples.
+      gamma: 2.0
+    combined:
+      # Weighted sum: Dice + Focal.
+      dice_weight: 0.6
+      focal_weight: 0.4
+
+# Metrics tracked during training loop.
+train_metrics:
+  - "dice_score"
+  - "iou_score"
+  - "specificity"
+  - "recall"
+  - "precision"
+
+# Metrics tracked on validation set (may include heavier metrics).
+val_metrics:
+  - "dice_score"
+  - "iou_score"
+  - "specificity"
+  - "recall"
+  - "hd95"
+  - "precision"
+
+optimizer:
+  # Optimizer selection and parameters.
+  type: "adam"
+  optimizers:
+    adam:
+      lr: 0.0001
+      weight_decay: 0.0001
+      betas: [0.9, 0.999]
+
+    sgd:
+      lr: 0.0001
+      momentum: 0.9
+      weight_decay: 0.0001
+
+    rmsprop:
+      lr: 0.0001
+      alpha: 0.99
+      momentum: 0.0
+      weight_decay: 0.0
+
+scheduler:
+  # Learning-rate schedule selection and parameters.
+  type: "cosine"
+  schedulers:
+    cosine:
+      # Lower bound for cosine decay.
+      min_lr: 1.0e-6
+
+    one_cycle:
+      max_lr: 0.001
+      pct_start: 0.3
+      div_factor: 25
+      final_div_factor: 1.0e+4
+
+training:
+  # Training runtime configuration.
+  epochs: 40
+  mixed_precision: true
+  # Metric key used to decide "best checkpoint".
+  save_best_on: "dice_score"
+  early_stopping: true
+  early_stopping_patience: 8
+  device: "cuda"

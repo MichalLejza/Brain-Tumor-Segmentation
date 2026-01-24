@@ -7,7 +7,7 @@ class Decoder(nn.Module):
     """
 
     """
-    def __init__(self, channels: list[int], activation: dict, normalization: dict, dropout: float = 0.0, use_skip_connections: bool = True) -> None:
+    def __init__(self, channels: list[int], activation: dict, normalization: dict, dropout: dict, use_skip_connections: bool = True) -> None:
         """
         Decoder constructor.
 

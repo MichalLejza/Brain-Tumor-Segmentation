@@ -13,7 +13,7 @@ class ConvBlock(nn.Module):
 
     (Conv -> Norm -> Act) -> (Conv -> Norm -> Act) -> [Dropout]
     """
-    def __init__(self, in_channels: int, out_channels: int, activation: dict, normalization: dict, dropout: float = 0.0) -> None:
+    def __init__(self, in_channels: int, out_channels: int, activation: dict, normalization: dict, dropout: dict) -> None:
         """
         Conv block constructor.
 
@@ -29,7 +29,7 @@ class ConvBlock(nn.Module):
         self.out_channels: int = out_channels
         self.activation: str = activation["type"]
         self.normalization: str = normalization["type"]
-        self.dropout: float = dropout
+        self.dropout_rate: float = dropout["rate"]
 
         layers: list[nn.Module] = []
 
@@ -43,8 +43,8 @@ class ConvBlock(nn.Module):
         layers.append(self._get_normalization(normalization, out_channels))
         layers.append(self._get_activation(activation))
 
-        if dropout > 0:
-            layers.append(nn.Dropout2d(p=dropout))
+        if self.dropout_rate > 0:
+            layers.append(nn.Dropout2d(p=self.dropout_rate))
 
         self.block = nn.Sequential(*layers)
 
@@ -129,7 +129,7 @@ class DownBlock(nn.Module):
     The output before pooling is returned as a skip connection, which is later
     concatenated with the corresponding upsampling block in the decoder.
     """
-    def __init__(self,in_channels: int, out_channels: int, activation: dict, normalization: dict, dropout: float = 0.0) -> None:
+    def __init__(self,in_channels: int, out_channels: int, activation: dict, normalization: dict, dropout: dict) -> None:
         """
         DownBlock constructor
 
@@ -145,7 +145,7 @@ class DownBlock(nn.Module):
         self.out_channels: int = out_channels
         self.activation: dict = activation
         self.normalization: dict = normalization
-        self.dropout: float = dropout
+        self.dropout: dict = dropout
         self.conv_block: ConvBlock = ConvBlock(in_channels, out_channels, activation, normalization,dropout)
         self.pool = nn.MaxPool2d(kernel_size=2, stride=2)
 
@@ -175,7 +175,7 @@ class UpBlock(nn.Module):
         2. Optional fusion with a skip connection from the encoder (concatenation).
         3. Feature refinement via a convolutional block (ConvBlock).
     """
-    def __init__(self, in_channels: int, out_channels: int, activation: dict, normalization: dict, dropout: float = 0.0) -> None:
+    def __init__(self, in_channels: int, out_channels: int, activation: dict, normalization: dict, dropout: dict) -> None:
         """
         UpBlock constructor
 
@@ -191,7 +191,7 @@ class UpBlock(nn.Module):
         self.out_channels: int = out_channels
         self.activation: dict = activation
         self.normalization: dict = normalization
-        self.dropout: float = dropout
+        self.dropout: dict = dropout
         self.upconv = nn.ConvTranspose2d(in_channels, out_channels, kernel_size=2, stride=2)
         self.conv_block_with_skip: ConvBlock = ConvBlock(out_channels * 2, out_channels, activation, normalization, dropout)
         self.conv_block_without_skip: ConvBlock = ConvBlock(out_channels, out_channels, activation, normalization, dropout)
@@ -233,7 +233,7 @@ class MiddleBlock(nn.Module):
     In this implementation, the block is a wrapper around `ConvBlock`,
     allowing consistent module organization and readable model summaries.
     """
-    def __init__(self, in_channels: int, out_channels: int, activation: dict, normalization: dict, dropout: float = 0.0) -> None:
+    def __init__(self, in_channels: int, out_channels: int, activation: dict, normalization: dict, dropout: dict) -> None:
         """
         MiddleBlock constructor
 
@@ -249,7 +249,7 @@ class MiddleBlock(nn.Module):
         self.out_channels: int = out_channels
         self.activation: dict = activation
         self.normalization: dict = normalization
-        self.dropout: float = dropout
+        self.dropout: dict = dropout
         self.conv_block: ConvBlock = ConvBlock(in_channels, out_channels, activation, normalization, dropout)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
