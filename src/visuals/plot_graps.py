@@ -114,9 +114,7 @@ def plot(name: str, metric: str, values: dict[str, list[float]], palette: dict[s
         plt.legend(loc="upper right")
 
     plt.tight_layout()
-    plt.savefig(os.path.join(output_path, f"{name}.jpg"), dpi=300)
-    plt.close()
-
+    plt.show()
 
 
 def plot_train_val_side_by_side(
@@ -124,7 +122,6 @@ def plot_train_val_side_by_side(
     metric: str,
     values: dict,
     palette: dict[str, str],
-    output_path: str,
     lower_train: bool = True,
     lower_val: bool = True,
     train_title: str | None = None,
@@ -187,9 +184,7 @@ def plot_train_val_side_by_side(
     fig.suptitle(name, y=1.02)
 
     plt.tight_layout()
-    os.makedirs(output_path, exist_ok=True)
-    plt.savefig(os.path.join(output_path, f"{name}.jpg"), dpi=300, bbox_inches="tight")
-    plt.close(fig)
+    plt.show()
 
 if __name__ == '__main__':
     data_silu = load_data("/home/michal/PycharmProjects/PracaInzynierska/data/U-NET-SILU")
