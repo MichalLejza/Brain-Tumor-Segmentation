@@ -8,14 +8,44 @@ from tqdm import tqdm
 def validate_one_epoch(*, model: nn.Module, loader: DataLoader, val_metrics: dict[str, Callable[..., dict[str, Any]]],
                        device: torch.device, loss_fn: nn.Module, num_classes: int) -> tuple[float, dict[str, dict[str, Any]]]:
     """
-    Run model validation for a single epoch and compute validation metrics.
+    Run validation for a single epoch and aggregate loss + metrics over the whole loader.
 
-    Returns
-    -------
-    (epoch_loss, epoch_metrics)
+    The function:
+      - switches the model to eval() mode,
+      - disables gradient computation (torch.no_grad),
+      - iterates over (images, masks) batches from `loader`,
+      - computes model outputs and validation loss,
+      - computes metrics from `val_metrics` and aggregates them safely.
+
+    Metrics contract:
+      - Each metric function in `val_metrics` is expected to return a dict with keys:
+          - "mean": scalar value for the batch
+          - "per_class": mapping {class_index: value} for the batch
+      - Some classes may be absent in a given batch, so per-class aggregation is tracked
+        with per-class counts to avoid bias.
+
+    Returned structure:
+      (epoch_loss, epoch_metrics)
         epoch_loss: float
-        epoch_metrics: dict[metric_name] -> {"mean": float, "per_class": dict[int, float]}
+        epoch_metrics: dict where each metric name maps to:
+            {
+              "mean": float,
+              "per_class": dict[int, float]
+            }
+
+    Notes:
+      - If the loader is empty, the function returns zeros for loss and metrics.
+
+    :param model: Model to validate.
+    :param loader: DataLoader yielding batches of (images, masks).
+    :param val_metrics: Mapping from metric name to metric callable.
+                        (Uses built-in `callable` to avoid typing.Callable.)
+    :param device: Target device for computation (CPU/CUDA).
+    :param loss_fn: Loss module used to compute validation loss.
+    :param num_classes: Number of classes passed to metric functions.
+    :return: Tuple(epoch_loss, epoch_metrics).
     """
+
     model.eval()
 
     running_loss: float = 0.0

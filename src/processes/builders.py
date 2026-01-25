@@ -1,5 +1,3 @@
-from typing import Callable
-
 import torch
 from torch import nn
 
@@ -11,10 +9,17 @@ from src.config import *
 
 def build_model(model_config: ModelConfig, activation_config: ActivationConfig) -> nn.Module:
     """
+    Build a U-Net model instance from configuration objects.
 
-    :param model_config:
-    :param activation_config:
-    :return:
+    The function maps configuration fields onto the UNet constructor, including:
+      - channel definitions (input/output/encoder/middle/decoder)
+      - activation settings for encoder and decoder parts
+      - normalization and dropout configuration
+      - weight initialization strategy
+
+    :param model_config: Model configuration object (channels, normalization, dropout, initializer, etc.).
+    :param activation_config: Activation configuration object for encoder and decoder.
+    :return: Initialized nn.Module (UNet).
     """
     return UNet(
         input_channels=model_config.input_channels,
@@ -25,64 +30,95 @@ def build_model(model_config: ModelConfig, activation_config: ActivationConfig) 
         activation_encoder=activation_config.encoder,
         activation_decoder=activation_config.decoder,
         normalization=model_config.normalization,
-        dropout=model_config.dropout["rate"],
-        initializer=model_config.initializer
+        dropout=model_config.dropout,
+        initializer=model_config.initializer,
     )
+
 
 def build_loss(loss_config: LossConfig) -> nn.Module:
     """
+    Build a loss function module based on the provided loss configuration.
 
-    :param loss_config:
-    :return:
+    Supported loss types (by `loss_config.type`):
+      - "dice"      -> DiceLoss
+      - "focal"     -> FocalLoss
+      - "combined"  -> CombinedLoss (Dice + Focal with configurable weights)
+
+    Notes:
+      - Parameters are taken from `loss_config.types[loss_type]`.
+      - For "combined", dice/focal internal params may be looked up from
+        `loss_config.types["dice"]` and `loss_config.types["focal"]`.
+
+    :param loss_config: Loss configuration object describing which loss to use and its parameters.
+    :return: Loss module instance.
+    :raises ValueError: If loss_config is missing or loss type is unknown.
     """
     if loss_config is None:
         raise ValueError("Loss configuration is missing.")
 
-    loss_type = loss_config.type
-    all_types = loss_config.types
-    loss_params = all_types[loss_type]
+    loss_type: str = loss_config.type
+    all_types: dict = loss_config.types
+    loss_params: dict = all_types[loss_type]
 
     if loss_type == "dice":
         eps: float = float(loss_params.get("eps", 1e-6))
         return DiceLoss(eps=eps)
+
     elif loss_type == "focal":
         gamma: float = float(loss_params.get("gamma", 0.5))
         return FocalLoss(gamma=gamma)
+
     elif loss_type == "combined":
         dice_weight: float = float(loss_params.get("dice_weight", 0.5))
         focal_weight: float = float(loss_params.get("focal_weight", 0.5))
-        dice_params = all_types.get("dice", {})
-        focal_params = all_types.get("focal", {})
+
+        # Optionally reuse per-loss defaults if they exist
+        dice_params: dict = all_types.get("dice", {})
+        focal_params: dict = all_types.get("focal", {})
+
         eps: float = float(dice_params.get("eps", 1e-6))
         gamma: float = float(focal_params.get("gamma", 0.5))
+
         return CombinedLoss(
             eps=eps,
             gamma=gamma,
             dice_weight=dice_weight,
             focal_weight=focal_weight,
         )
+
     else:
         raise ValueError(f"Unknown loss type: {loss_config.type}")
 
-def build_optimizer(model, optimizer_config: OptimizerConfig) -> torch.optim.Optimizer:
-    """
 
-    :param model:
-    :param optimizer_config:
-    :return:
+def build_optimizer(model: nn.Module, optimizer_config: OptimizerConfig) -> torch.optim.Optimizer:
+    """
+    Build an optimizer for the given model based on configuration.
+
+    Supported optimizer types (by `optimizer_config.type`):
+      - "adam"    -> torch.optim.Adam
+      - "sgd"     -> torch.optim.SGD
+      - "rmsprop" -> torch.optim.RMSprop
+
+    Parameters are taken from:
+        optimizer_config.optimizers[optimizer_type]
+
+    :param model: Model whose parameters will be optimized.
+    :param optimizer_config: Optimizer configuration object.
+    :return: torch.optim.Optimizer instance.
+    :raises ValueError: If optimizer_config is missing or optimizer type is unknown.
     """
     if optimizer_config is None:
         raise ValueError("Optimizer configuration is missing.")
 
-    optimizer_type = optimizer_config.type
-    all_types = optimizer_config.optimizers
+    optimizer_type: str = optimizer_config.type
+    all_types: dict = optimizer_config.optimizers
 
     if optimizer_type not in all_types:
         raise ValueError(
             f"Optimizer type '{optimizer_type}' not found in optimizer.optimizers section."
         )
 
-    optimizer_params = all_types[optimizer_type]
+    optimizer_params: dict = all_types[optimizer_type]
 
     if optimizer_type == "adam":
         return torch.optim.Adam(
@@ -91,6 +127,7 @@ def build_optimizer(model, optimizer_config: OptimizerConfig) -> torch.optim.Opt
             weight_decay=float(optimizer_params.get("weight_decay", 0.0)),
             betas=tuple(optimizer_params.get("betas", (0.9, 0.999))),
         )
+
     elif optimizer_type == "sgd":
         return torch.optim.SGD(
             params=model.parameters(),
@@ -98,6 +135,7 @@ def build_optimizer(model, optimizer_config: OptimizerConfig) -> torch.optim.Opt
             weight_decay=float(optimizer_params.get("weight_decay", 0.0)),
             momentum=float(optimizer_params.get("momentum", 0.0)),
         )
+
     elif optimizer_type == "rmsprop":
         return torch.optim.RMSprop(
             params=model.parameters(),
@@ -106,16 +144,31 @@ def build_optimizer(model, optimizer_config: OptimizerConfig) -> torch.optim.Opt
             momentum=float(optimizer_params.get("momentum", 0.0)),
             weight_decay=float(optimizer_params.get("weight_decay", 0.0)),
         )
+
     else:
         raise ValueError(f"Unknown optimizer type: {optimizer_type}")
 
-def build_metrics(metrics_config: MetricConfig) -> dict[str, Callable]:
-    """
 
-    :param metrics_config:
-    :return:
+def build_metrics(metrics_config: MetricConfig) -> dict[str, callable]:
     """
-    metrics: dict[str, Callable] = {}
+    Build a dictionary of metric functions based on configuration.
+
+    The function uses `get_metric(name)` to resolve each metric name into a callable.
+    Returned mapping format:
+        {
+            "metric_name": metric_fn,
+            ...
+        }
+
+    Notes:
+      - The return type uses built-in `callable` to match the constraint of not using
+        typing.Callable in type hints.
+
+    :param metrics_config: Metric configuration containing a list of metric names.
+    :return: Dictionary mapping metric name to metric function.
+    :raises ValueError: If a metric name is invalid.
+    """
+    metrics: dict[str, callable] = {}
 
     for name in metrics_config.metrics:
         try:
@@ -126,24 +179,43 @@ def build_metrics(metrics_config: MetricConfig) -> dict[str, Callable]:
 
     return metrics
 
-def build_scheduler(optimizer: torch.optim.Optimizer, scheduler_config: SchedulerConfig, epochs: int, steps_per_epoch: int):
-    """
 
-    :param steps_per_epoch:
-    :param epochs:
-    :param optimizer:
-    :param scheduler_config:
-    :return:
+def build_scheduler(
+    optimizer: torch.optim.Optimizer,
+    scheduler_config: SchedulerConfig,
+    epochs: int,
+    steps_per_epoch: int,
+):
+    """
+    Build a learning-rate scheduler based on configuration.
+
+    Supported scheduler types (by `scheduler_config.type`):
+      - "cosine"    -> torch.optim.lr_scheduler.CosineAnnealingLR
+      - "one_cycle" -> torch.optim.lr_scheduler.OneCycleLR
+      - "none"/"null"/"off" or missing config -> returns None
+
+    Parameters are taken from:
+        scheduler_config.schedulers[scheduler_type]
+
+    :param optimizer: Optimizer instance whose learning rate will be scheduled.
+    :param scheduler_config: Scheduler configuration object.
+    :param epochs: Number of training epochs.
+    :param steps_per_epoch: Number of optimizer steps per epoch (needed for OneCycleLR).
+    :return: Scheduler instance or None if disabled.
+    :raises ValueError: If scheduler type is unknown or missing from configuration.
     """
     if scheduler_config is None or scheduler_config.type in ("none", "null", "off"):
         return None
-    scheduler_type = scheduler_config.type
-    all_schedulers = scheduler_config.schedulers
+
+    scheduler_type: str = scheduler_config.type
+    all_schedulers: dict = scheduler_config.schedulers
 
     if scheduler_type not in all_schedulers:
-        raise ValueError(f"Scheduler type '{scheduler_type}' not found in scheduler.schedulers section.")
+        raise ValueError(
+            f"Scheduler type '{scheduler_type}' not found in scheduler.schedulers section."
+        )
 
-    scheduler_params = all_schedulers[scheduler_type]
+    scheduler_params: dict = all_schedulers[scheduler_type]
 
     if scheduler_type == "cosine":
         return torch.optim.lr_scheduler.CosineAnnealingLR(
@@ -151,6 +223,7 @@ def build_scheduler(optimizer: torch.optim.Optimizer, scheduler_config: Schedule
             T_max=int(epochs),
             eta_min=float(scheduler_params.get("min_lr", 1e-6)),
         )
+
     elif scheduler_type == "one_cycle":
         return torch.optim.lr_scheduler.OneCycleLR(
             optimizer,
@@ -162,5 +235,6 @@ def build_scheduler(optimizer: torch.optim.Optimizer, scheduler_config: Schedule
             div_factor=float(scheduler_params.get("div_factor", 25)),
             final_div_factor=float(scheduler_params.get("final_div_factor", 1e4)),
         )
+
     else:
         raise ValueError(f"Unknown scheduler type: {scheduler_type}")

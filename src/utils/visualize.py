@@ -1,7 +1,98 @@
 import matplotlib.pyplot as plt
 import numpy as np
 from pathlib import Path
+import os
 
+
+def visualise_slice_mask(patient_dir: str, saving_dir: str) -> None:
+    os.makedirs(saving_dir, exist_ok=True)
+
+    slices = sorted(f for f in os.listdir(patient_dir) if f.endswith('.npy') and f.startswith('slice_'))
+    masks =  sorted(f for f in os.listdir(patient_dir) if f.endswith('.npy') and f.startswith('mask_'))
+
+    for i in range(len(slices)):
+        slice_path = os.path.join(patient_dir, slices[i])
+        mask_file = os.path.join(patient_dir, masks[i])
+        fig, axes = plt.subplots(1, 2, figsize=(24, 20))
+        slice_content = np.load(slice_path)
+        masks_content = np.load(mask_file)
+
+        axes[0].imshow(slice_content[2], cmap='gray')
+        axes[0].axis('off')
+        axes[1].imshow(masks_content[0], cmap='gray')
+        axes[1].axis('off')
+
+        save_path = os.path.join(saving_dir, f"{i}.png")
+        plt.tight_layout()
+        plt.savefig(save_path, bbox_inches='tight', pad_inches=0.1)
+        plt.close()
+
+
+
+def visualise_100_masks(sample_dir: str, saving_dir: str) -> None:
+    os.makedirs(saving_dir, exist_ok=True)
+
+    for folder_name in os.listdir(sample_dir):
+        folder_path = os.path.join(sample_dir, folder_name)
+        if not os.path.isdir(folder_path):
+            continue
+
+        npy_files = sorted(f for f in os.listdir(folder_path) if f.endswith('.npy') and f.startswith('mask_'))
+
+        if len(npy_files) < 100:
+            continue
+
+        fig, axes = plt.subplots(7, 7, figsize=(20, 24))
+
+        beginning_index = (len(npy_files) - 98) // 2
+
+        for i in range(49):
+            file_path = os.path.join(folder_path, npy_files[beginning_index])
+            arr = np.load(file_path)
+            beginning_index += 2
+
+            slice_img = arr[0]
+            ax = axes[i // 7][i % 7]
+            ax.imshow(slice_img, cmap='gray')
+            ax.axis('off')
+
+        plt.tight_layout()
+        save_path = os.path.join(saving_dir, f"{folder_name}.png")
+        plt.savefig(save_path, bbox_inches='tight', pad_inches=0.2)
+        plt.close()
+
+
+def visualize_100_photos(sample_dir: str, saving_dir: str, modality: int) -> None:
+    os.makedirs(saving_dir, exist_ok=True)
+
+    for folder_name in os.listdir(sample_dir):
+        folder_path = os.path.join(sample_dir, folder_name)
+        if not os.path.isdir(folder_path):
+            continue
+
+        npy_files = sorted(f for f in os.listdir(folder_path) if f.endswith('.npy') and f.startswith('slice_'))
+
+        if len(npy_files) < 100:
+            continue
+
+        fig, axes = plt.subplots(7, 7, figsize=(20, 24))
+
+        beginning_index = (len(npy_files) - 98) // 2
+
+        for i in range(49):
+            file_path = os.path.join(folder_path, npy_files[beginning_index])
+            arr = np.load(file_path)
+            beginning_index += 2
+
+            slice_img = arr[modality]
+            ax = axes[i // 7][i % 7]
+            ax.imshow(slice_img, cmap='gray')
+            ax.axis('off')
+
+        plt.tight_layout()
+        save_path = os.path.join(saving_dir, f"{folder_name}_{modality}.png")
+        plt.savefig(save_path, bbox_inches='tight', pad_inches=0.2)
+        plt.close()
 
 def visualize_numpy_array_double(data: np.ndarray, mask: np.ndarray, modality_num: int = 0) -> None:
     modality = ['t1c', 't2w', 't2f', 't1n']

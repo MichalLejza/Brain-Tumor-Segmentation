@@ -179,8 +179,6 @@ def make_grid_figure_from_npy_folder(
     return out_path
 
 
-
-
 if __name__ == '__main__':
     dataset_config = load_dataset_config("/config/dataset_config.yaml")
     model_config = load_model_config("/config/model_config.yaml")
