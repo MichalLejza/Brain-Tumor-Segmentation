@@ -4,20 +4,35 @@ from pathlib import Path
 
 def generate_unique_dir(base_path: str, name: str) -> str:
     """
-    Generates a unique directory name if one already exists.
-    Example:
-        runs/Experiment -> exists
-        runs/Experiment-1 -> exists
-        runs/Experiment-2 -> created
+    Create (and return) a unique directory path under `base_path` for a given experiment name.
+
+    If the directory `<base_path>/<name>` does not exist, it is created and returned.
+    If it already exists, the function appends an incrementing suffix until it finds
+    a free name:
+
+        runs/Experiment       -> exists
+        runs/Experiment-1     -> exists
+        runs/Experiment-2     -> created and returned
+
+    Notes:
+      - The directory is created with parents=True.
+      - The function returns the path as a string for convenience in logging/config.
+
+    :param base_path: Base directory where the experiment directories should be created.
+    :param name: Desired directory name (e.g., experiment name).
+    :return: Full path to the created directory as a string.
     """
-    base = Path(base_path) / name
+    base: Path = Path(base_path) / name
+
+    # Fast path: create the base directory if it does not exist
     if not base.exists():
         base.mkdir(parents=True)
         return str(base)
 
-    counter = 1
+    # Otherwise, search for the next available suffixed directory
+    counter: int = 1
     while True:
-        new_dir = Path(f"{base_path}/{name}-{counter}")
+        new_dir: Path = Path(f"{base_path}/{name}-{counter}")
         if not new_dir.exists():
             new_dir.mkdir(parents=True)
             return str(new_dir)
@@ -26,16 +41,23 @@ def generate_unique_dir(base_path: str, name: str) -> str:
 
 def get_file_from_modality(patient_dir: Path, modality: str) -> Path:
     """
+    Find and return a file from `patient_dir` that matches the requested modality.
 
+    The modality is determined by `get_file_modality`, which expects filenames of the form:
+        <anything>-<modality>.<ext>   (e.g., BraTS naming like "...-t1n.nii.gz")
 
-    :param patient_dir: Path to the patient directory
-    :param modality: Modality of a file (t1n, t2f, t2w, seg...)
-    :return: Full path to the file of a given modality
+    This function scans files in the directory and returns the first match.
+
+    :param patient_dir: Path to a patient directory containing modality files.
+    :param modality: Expected modality identifier (e.g., "t1n", "t2f", "t2w", "seg").
+    :return: Full path to the file corresponding to the requested modality.
+    :raises FileNotFoundError: If the patient directory does not exist.
+    :raises ValueError: If no file with the requested modality is found.
     """
-
     if not patient_dir.exists():
         raise FileNotFoundError(f"[ERROR] Patient directory does not exist: {patient_dir}")
 
+    # Iterate over filenames and compare extracted modality
     for file in os.listdir(patient_dir):
         if get_file_modality(file) == modality:
             return patient_dir / file
@@ -45,35 +67,53 @@ def get_file_from_modality(patient_dir: Path, modality: str) -> Path:
 
 def get_file_modality(filename: str) -> str:
     """
+    Extract a modality tag from a filename.
 
+    Expected naming convention:
+        <prefix>-<modality>.<ext>
+    Examples:
+        "BraTS-GLI-00000-000-t1n.nii.gz" -> "t1n"
+        "subject-123-seg.nii"            -> "seg"
 
-    :param filename: Full path to a NiFTI file or just name of NiFTI file
-    :return: Modality of a file (t1n, t2f, t2w, seg...)
+    Implementation details:
+      - Takes the substring after the last '-' character.
+      - Then takes the substring before the first '.' character.
+
+    :param filename: Filename (or path string) for a NIfTI file.
+    :return: Modality identifier (e.g., "t1n", "t2f", "t2w", "seg").
     """
-
-    last_part: str = filename.split('-')[-1]
-    modality: str = last_part.split('.')[0]
-
+    last_part: str = filename.split("-")[-1]
+    modality: str = last_part.split(".")[0]
     return modality
 
 
 def get_all_file_types(raw_path: str) -> list[str]:
     """
+    Scan `raw_path` recursively and return all unique NIfTI modality identifiers.
 
+    The modality identifier is extracted from filenames similarly to `get_file_modality`,
+    but only for files with extensions ".nii.gz" or ".nii". The identifier is taken from:
 
-    :return: List of all modalities that exist across all splits
+        <anything>-<file_type>.nii.gz
+        <anything>-<file_type>.nii
+
+    The function returns the modalities in sorted order.
+
+    :param raw_path: Root directory containing raw data across splits (train/val/test).
+    :return: Sorted list of unique modality identifiers found in the tree.
+    :raises FileNotFoundError: If `raw_path` does not exist.
     """
-
-
     if not os.path.exists(raw_path):
         raise FileNotFoundError(f"[ERROR] Raw data directory does not exist: {raw_path}")
 
     file_types: set[str] = set()
 
+    # Walk through all subdirectories and collect modality tags from NIfTI files
     for root, dirs, files in os.walk(raw_path):
         for file in files:
             filename: str = file.lower()
 
+            # Consider only NIfTI files
             if filename.endswith((".nii.gz", ".nii")):
                 ending: str = filename.split("-")[-1]
                 file_type: str = ending.split(".")[0]
