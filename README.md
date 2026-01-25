@@ -11,8 +11,7 @@ learning-rate schedulers) without affecting the remaining components. As a resul
 serves both as a research-oriented experimentation environment and as an engineering deliverable 
 that supports reproducibility and transparent reporting within the thesis.
 
-<img src="data/photos/qualitative_grid.png" alt="U-Net example" width="700">
-
+<img src="data/photos/qualitative_grid.png" alt="Results" width="700">
 
 
 ---
