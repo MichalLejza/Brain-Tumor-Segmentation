@@ -1,16 +1,11 @@
-psutil
 scipy
-kornia
 packaging
 pytest
 torch>=2.4.1
 torchvision>=0.19.1
-torchaudio>=2.4.1
 numpy>=2.3.3
 pandas
-scikit-learn
 opencv-python
-Pillow
 SimpleITK
 matplotlib
 seaborn
