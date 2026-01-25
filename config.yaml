@@ -3,26 +3,26 @@ data_path: '/home/michal/data/MRI'
 
 raw_paths:
   # Root directory containing raw MRI scans (before any preprocessing).
-  raw_dir: 'raw_copy'
+  raw_dir: 'raw'
   # Dataset splits in raw form.
-  train_dir: 'raw_copy/train'
-  val_dir: 'raw_copy/val'
-  test_dir: 'raw_copy/test'
+  train_dir: 'raw/train'
+  val_dir: 'raw/val'
+  test_dir: 'raw/test'
 
 processed_paths:
   # Root directory containing preprocessed data (after pipeline execution).
-  raw_dir: 'processed_copy'
+  raw_dir: 'processed'
   # Dataset splits after preprocessing.
-  train_dir: 'processed_copy/train'
-  val_dir: 'processed_copy/val'
-  test_dir: 'processed_copy/test'
+  train_dir: 'processed/train'
+  val_dir: 'processed/val'
+  test_dir: 'processed/test'
 
 sample_paths:
   # Reduced / sample dataset used for quick experiments and sanity checks.
-  raw_dir: 'processed_copy'
-  train_dir: 'samples_copy/train'
-  val_dir: 'samples_copy/val'
-  test_dir: 'samples_copy/test'
+  raw_dir: 'processed'
+  train_dir: 'samples/train'
+  val_dir: 'samples/val'
+  test_dir: 'samples/test'
 
 # Fraction of each split to load (1.0 = use full split).
 dataset_percent:
