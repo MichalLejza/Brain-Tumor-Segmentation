@@ -4,6 +4,36 @@ from pathlib import Path
 import os
 
 
+def visualize_transform(slice: np.ndarray, slice_transformed, mask, mask_transformed) -> None:
+    fig, axes = plt.subplots(1, 4, figsize=(16, 5))
+    axes[0].imshow(slice[0], cmap='gray')
+    axes[0].set_title("T1c")
+    axes[0].axis('off')
+    axes[1].imshow(slice_transformed[0], cmap='gray')
+    axes[1].set_title("Augmented T1c")
+    axes[1].axis('off')
+    axes[2].imshow(mask[0], cmap='gray')
+    axes[2].set_title("Mask")
+    axes[2].axis('off')
+    axes[3].imshow(mask_transformed[0], cmap='gray')
+    axes[3].set_title("Mask transformed")
+    axes[3].axis('off')
+    plt.tight_layout()
+    plt.show()
+
+
+
+def visualize_numpy_slice(data: np.ndarray) -> None:
+    modality = ['t1c', 't1n', 't2f', 't2w']
+
+    fig, axes = plt.subplots(1, 4, figsize=(20, 5))
+    for i in range(4):
+        axes[i].imshow(data[i], cmap='gray')
+        axes[i].set_title(modality[i])
+        axes[i].axis('off')
+    plt.show()
+
+
 def visualise_slice_mask(patient_dir: str, saving_dir: str) -> None:
     os.makedirs(saving_dir, exist_ok=True)
 
