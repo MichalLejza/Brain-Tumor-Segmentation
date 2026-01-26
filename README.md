@@ -1,5 +1,7 @@
 # MRI Brain Tumor Semantic Segmentation
 
+## Overview
+
 This repository contains the implementation of my bachelor of science thesis focused on semantic 
 segmentation of brain tumors in magnetic resonance imaging. The objective of the project is to design, implement, 
 and evaluate a complete segmentation pipeline that produces pixel-level tumor masks from MRI inputs in a reproducible 
@@ -21,12 +23,11 @@ that supports reproducibility and transparent reporting within the thesis.
 
 ## Key features
 
-- **Config-driven pipeline** via `config.yaml` (paths, transforms, dataloaders, model, loss, optimizer, 
-scheduler, training settings)
-- **Dataset preparation utilities**: NIfTI volumes to per-slice NumPy (`slice_XXX.npy`, `mask_XXX.npy`)
-- **Training utilities**: checkpoints, best-weight saving, epoch-level metrics saved to JSON
-- **Metrics & losses** for segmentation: Dice, IoU, Precision/Recall/Specificity, HD95
-- **Notebook-first workflow** for reproducibility, with Python modules under `src/`
+- **Controlled from a single file**: via `config.yaml`
+- **Dataset preparation**: NIfTI volumes to per-slice NumPy (`slice_XXX.npy`, `mask_XXX.npy`)
+- **Whole training pipeline**: checkpoints, best-weight saving, epoch-level metrics saved to JSON
+- **Metrics** Dice, IoU, Precision, Recall, Specificity, HD95
+- **Notebooks** for reproducibility, with Python modules under `src/`
 
 ---
 
@@ -69,9 +70,9 @@ The dataset preparation tools assume **one folder per patient/case**, containing
 - Example: `BraTS-GLI-00000-000-t1n.nii.gz` → modality is `t1n` (the part after the last `-`)
 - A segmentation file uses modality `seg`, e.g. `...-seg.nii.gz`
 
-Common modalities in BraTS-like datasets include `t1n`, `t1c`, `t2w`, `t2f` (names can vary).
+Common modalities in BraTS-like datasets include `t1n`, `t1c`, `t2w`, `t2f`.
 
-### Processed data (per-slice NumPy)
+### Processed data
 
 After preprocessing, each patient folder should look like:
 
@@ -80,12 +81,10 @@ processed/train/<patient_id>/
   slice_000.npy      # shape: (4, H, W), float32
   slice_001.npy
   ...
-  mask_000.npy       # shape: (1, H, W) or (H, W) depending on the generator, uint8
+  mask_000.npy       # shape: (1, H, W), uint8
   mask_001.npy
   ...
 ```
-
-The `DatasetIndexer` pairs `slice_*.npy` with `mask_*.npy` by the shared numeric suffix.
 
 ---
 

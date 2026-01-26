@@ -3,8 +3,8 @@ import shutil
 
 
 def split_dataset(
-    source_path_2025: str,
-    source_path_2023: str,
+    main_folder: str,
+    additional_folder: str | None,
     dest_path: str,
     train_num: int,
     test_num: int,
@@ -38,8 +38,8 @@ def split_dataset(
         runtime behavior.
       - shutil.copytree requires the destination folder not to exist.
 
-    :param source_path_2025: Path containing folders from the 2025 dataset version.
-    :param source_path_2023: Path containing folders from the 2023 dataset version.
+    :param main_folder: Path containing folders from the 2025 dataset version.
+    :param additional_folder: Path containing folders from the 2023 dataset version.
     :param dest_path: Output root directory where train/val/test will be created.
     :param train_num: Target number of training folders in total.
     :param test_num: Number of folders to copy into the test split (from 2025 source).
@@ -55,40 +55,41 @@ def split_dataset(
     dir_number: int = 0
 
     # Split folders from the 2025 dataset (deterministic order)
-    folders_2025: list[str] = sorted(os.listdir(source_path_2025))
+    folders_2025: list[str] = sorted(os.listdir(main_folder))
     test_folders: list[str] = folders_2025[:test_num]
     val_folders: list[str] = folders_2025[test_num : test_num + val_num]
     train_folders: list[str] = folders_2025[test_num + val_num :]
 
-    # Determine how many folders must be borrowed from the 2023 dataset to reach train_num
-    size_2023: int = train_num - (len(os.listdir(source_path_2025)) - test_num - val_num)
-    folders_2023: list[str] = sorted(os.listdir(source_path_2023))
-    folders_2023 = folders_2023[:size_2023]
-
     # Copy test split
     for folder in test_folders:
-        source_path_folder: str = os.path.join(source_path_2025, folder)
+        source_path_folder: str = os.path.join(main_folder, folder)
         dest_path_folder: str = os.path.join(dest_path, "test", str(dir_number))
         shutil.copytree(source_path_folder, dest_path_folder)
         dir_number += 1
 
     # Copy validation split
     for folder in val_folders:
-        source_path_folder = os.path.join(source_path_2025, folder)
+        source_path_folder = os.path.join(main_folder, folder)
         dest_path_folder = os.path.join(dest_path, "val", str(dir_number))
         shutil.copytree(source_path_folder, dest_path_folder)
         dir_number += 1
 
     # Copy training split (remaining 2025 folders)
     for folder in train_folders:
-        source_path_folder = os.path.join(source_path_2025, folder)
+        source_path_folder = os.path.join(main_folder, folder)
         dest_path_folder = os.path.join(dest_path, "train", str(dir_number))
         shutil.copytree(source_path_folder, dest_path_folder)
         dir_number += 1
 
-    # Copy additional training folders from 2023 dataset (if needed)
-    for folder in folders_2023:
-        source_path_folder = os.path.join(source_path_2023, folder)
-        dest_path_folder = os.path.join(dest_path, "train", str(dir_number))
-        shutil.copytree(source_path_folder, dest_path_folder)
-        dir_number += 1
+    if additional_folder is not None:
+        # Determine how many folders must be borrowed from the 2023 dataset to reach train_num
+        size_2023: int = train_num - (len(os.listdir(main_folder)) - test_num - val_num)
+        folders_2023: list[str] = sorted(os.listdir(additional_folder))
+        folders_2023 = folders_2023[:size_2023]
+
+        # Copy additional training folders from 2023 dataset (if needed)
+        for folder in folders_2023:
+            source_path_folder = os.path.join(additional_folder, folder)
+            dest_path_folder = os.path.join(dest_path, "train", str(dir_number))
+            shutil.copytree(source_path_folder, dest_path_folder)
+            dir_number += 1
