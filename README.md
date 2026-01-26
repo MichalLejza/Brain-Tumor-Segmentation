@@ -5,20 +5,24 @@ segmentation of brain tumors in magnetic resonance imaging. The objective of the
 and evaluate a complete segmentation pipeline that produces pixel-level tumor masks from MRI inputs in a reproducible 
 and experimentally controlled manner. Whole project is based on PyTorch framework
 The model used is U-Net from 2015. It was selected due to its established effectiveness in medical image segmentation.
+
+
+<img src="data/photos/qualitative_grid.png" alt="Results" width="700">
+
+
 A key design principle of the project is separation of concerns. Each stage of the pipeline can be 
 modified independently (e.g., augmentations, loss functions, activation functions, optimizers, 
 learning-rate schedulers) without affecting the remaining components. As a result, the repository 
 serves both as a research-oriented experimentation environment and as an engineering deliverable 
 that supports reproducibility and transparent reporting within the thesis.
 
-<img src="data/photos/qualitative_grid.png" alt="Results" width="700">
-
 
 ---
 
 ## Key features
 
-- **Config-driven pipeline** via `config.yaml` (paths, transforms, dataloaders, model, loss, optimizer, scheduler, training settings)
+- **Config-driven pipeline** via `config.yaml` (paths, transforms, dataloaders, model, loss, optimizer, 
+scheduler, training settings)
 - **Dataset preparation utilities**: NIfTI volumes to per-slice NumPy (`slice_XXX.npy`, `mask_XXX.npy`)
 - **Training utilities**: checkpoints, best-weight saving, epoch-level metrics saved to JSON
 - **Metrics & losses** for segmentation: Dice, IoU, Precision/Recall/Specificity, HD95
@@ -30,45 +34,33 @@ that supports reproducibility and transparent reporting within the thesis.
 
 ```
 PracaInzynierska/
-├── config.yaml                  # single, unified configuration
+├── config.yaml                  # Project configration and parameters
 ├── requirements.txt
-├── notebooks/                   # notebook that explain whole process
-├── data/                        # experiment outputs (weights/metrics/checkpoints)
+├── notebooks/                   # Notebook that explain whole process
+├── data/                        # Experiment outputs and other data
 ├── src/
-│   ├── config/                  # YAML loader and dataclasses
-│   ├── dataset_handler/         # indexer, dataset, transforms, DataLoader
-│   ├── model/                   # U-Net implementation + losses/metrics
-│   ├── prepare_dataset/         # raw NIfTI → processed slices, filtering, splits
-│   ├── processes/               # builders + train/validate/inference logic
-│   └── utils/                   # plotting/visualization helpers
-└── tests/                       # pytest unit tests
+│   ├── config/                  # Handling and loading config file
+│   ├── dataset_handler/         # Handling data, loaders and transforms
+│   ├── model/
+│   │   ├── core/                # Implementation of U-Net architecture
+│   │   └── functional/          # Loss functions and metrics
+│   ├── prepare_dataset/         # Preparing raw dataset, splitting, preprocessing
+│   ├── processes/               # Builders and training/validation/inference process
+│   └── utils/                   # Plotting/visualization helpers
+└── tests/                       # Pytest unit tests
 ```
 
 ---
 
-## Environment setup
+## U-Net
 
-### 1) Create a virtual environment (recommended)
-
-```bash
-python -m venv .venv
-# Linux/macOS
-source .venv/bin/activate
-# Windows
-.venv\Scripts\activate
-```
-
-### 2) Install dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-> **GPU training:** install a CUDA-enabled PyTorch build that matches your CUDA version.
+<img src="data/photos/u-net-architecture.png" alt="Model" width="700">
 
 ---
 
-## Data layout
+## Data
+
+<img src="data/photos/Untitled.png" alt="Modalities" width="700">
 
 ### Raw data (NIfTI)
 
@@ -97,46 +89,27 @@ The `DatasetIndexer` pairs `slice_*.npy` with `mask_*.npy` by the shared numeric
 
 ---
 
-## Configuration (`config.yaml`)
+## Environment setup
 
-Open `config.yaml` and update **at minimum**:
-
-- `data_path` — your local dataset root
-- directory mappings under:
-  - `raw_paths` (raw NIfTI split locations)
-  - `processed_paths` (where processed slices live)
-
-You can also tweak:
-
-- **Transforms:** `train_transform`, `val_transform`, `test_transform`
-- **Model:** channels, normalization, activation, dropout, initializer
-- **Training:** epochs, mixed precision, early stopping, optimizer, scheduler
-
----
-
-## Recommended workflow (notebooks)
-
-Run notebooks from the `notebooks/` directory:
+### 1) Create a virtual environment (recommended)
 
 ```bash
-jupyter notebook
+python -m venv .venv
+# Linux/macOS
+source .venv/bin/activate
+# Windows
+.venv\Scripts\activate
 ```
 
-Suggested order:
+### 2) Install dependencies
 
-1. `1_Config_File.ipynb` — validate config loading + inspect values  
-2. `2_Data_Handlers.ipynb` — build DataHandlers / DataLoaders from config  
-3. `3_Transforms.ipynb` — inspect transform pipeline behavior  
-4. `4_U-Net.ipynb` — model structure exploration  
-5. `7_Training_Model.ipynb` — training loop + saving runs  
-6. `9_Validating_Model.ipynb` — validation metrics  
-7. `11_Results.ipynb` — analysis / plots (if present)
+```bash
+pip install -r requirements.txt
+```
 
-> Some notebooks contain **absolute local paths** from the original development machine.  
-> Replace them with paths relative to your project (e.g. `../config.yaml`) or your own local paths.
+> **GPU training:** install a CUDA-enabled PyTorch build that matches your CUDA version.
 
 ---
-
 
 ## Testing
 
@@ -145,20 +118,3 @@ Run unit tests with:
 ```bash
 pytest -q
 ```
-
----
-
-## Notes & common pitfalls
-
-- If you get shape errors, ensure your processed slices are **(4, H, W)** and masks align per slice.
-- If training is slow, reduce:
-  - `batch_size`, `num_workers`, or image size in `Resize`
-  - dataset fraction via `dataset_percent.train/val/test`
-- If using Windows, you may need `num_workers=0` for DataLoaders depending on setup.
-
----
-
-## License / citation
-
-Private/thesis project by the repository author.  
-If you plan to publish it, add a license file and (optionally) a citation section.
