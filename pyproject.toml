@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+
+[project]
+name = "mri-brain-tumor-segmentation"
+version = "1.0.0"
+description = "Semantic segmentation of brain tumors in MRI scans using U-Net (bachelor's thesis)"
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [
+    { name = "Michał Lejza" },
+]
+
+dependencies = [
+    "torch>=2.4.1",
+    "torchvision>=0.19.1",
+    "numpy>=2.3.3",
+    "scipy",
+    "pandas",
+    "opencv-python",
+    "SimpleITK",
+    "matplotlib",
+    "seaborn",
+    "tqdm",
+    "PyYAML",
+    "packaging",
+]
+
+[project.optional-dependencies]
+# pip install -e ".[dev]"
+dev = [
+    "pytest",
+]
+# pip install -e ".[notebooks]"
+notebooks = [
+    "ipykernel",
+    "jupyter",
+    "notebook",
+]
+# pip install -e ".[all]"
+all = [
+    "mri-brain-tumor-segmentation[dev,notebooks]",
+]
+
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"
+pythonpath = ["."]

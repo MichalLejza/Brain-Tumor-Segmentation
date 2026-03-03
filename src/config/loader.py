@@ -28,7 +28,7 @@ def load_config(path: str | Path) -> ConfigContent:
     p = Path(path)
 
     try:
-        import yaml  # PyYAML
+        import yaml
     except Exception as e:
         raise ConfigParseError("PyYAML is required. Install with: pip install pyyaml") from e
 

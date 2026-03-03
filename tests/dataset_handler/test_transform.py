@@ -15,7 +15,7 @@ from src.dataset_handler.transforms import (
     BiasFieldAugmentation,
     Transforms
 )
-from src.config.dataset_config import TransformsConfig
+from src.config.dataclasses import TransformsConfig
 
 @pytest.fixture
 def sample_transforms_list():

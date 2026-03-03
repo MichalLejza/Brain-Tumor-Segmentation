@@ -88,6 +88,10 @@ processed/train/<patient_id>/
 
 ---
 
+## Config file
+
+---
+
 ## Environment setup
 
 ### 1) Create a virtual environment (recommended)
