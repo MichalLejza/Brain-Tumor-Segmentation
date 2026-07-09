@@ -1,0 +1,157 @@
+Metadata-Version: 2.4
+Name: mri-brain-tumor-segmentation
+Version: 1.0.0
+Summary: Semantic segmentation of brain tumors in MRI scans using U-Net (bachelor's thesis)
+Author: Michał Lejza
+Requires-Python: >=3.12
+Description-Content-Type: text/markdown
+Requires-Dist: torch>=2.4.1
+Requires-Dist: torchvision>=0.19.1
+Requires-Dist: numpy>=2.3.3
+Requires-Dist: scipy
+Requires-Dist: pandas
+Requires-Dist: opencv-python
+Requires-Dist: SimpleITK
+Requires-Dist: matplotlib
+Requires-Dist: seaborn
+Requires-Dist: tqdm
+Requires-Dist: PyYAML
+Requires-Dist: packaging
+Provides-Extra: dev
+Requires-Dist: pytest; extra == "dev"
+Provides-Extra: notebooks
+Requires-Dist: ipykernel; extra == "notebooks"
+Requires-Dist: jupyter; extra == "notebooks"
+Requires-Dist: notebook; extra == "notebooks"
+Provides-Extra: api
+Requires-Dist: fastapi; extra == "api"
+Requires-Dist: uvicorn[standard]; extra == "api"
+Provides-Extra: dashboard
+Requires-Dist: streamlit; extra == "dashboard"
+Requires-Dist: requests; extra == "dashboard"
+Provides-Extra: all
+Requires-Dist: mri-brain-tumor-segmentation[dev,notebooks]; extra == "all"
+
+# MRI Brain Tumor Semantic Segmentation
+
+## Overview
+
+This repository contains the implementation of my bachelor of science thesis focused on semantic 
+segmentation of brain tumors in magnetic resonance imaging. The objective of the project is to design, implement, 
+and evaluate a complete segmentation pipeline that produces pixel-level tumor masks from MRI inputs in a reproducible 
+and experimentally controlled manner. Whole project is based on PyTorch framework
+The model used is U-Net from 2015. It was selected due to its established effectiveness in medical image segmentation.
+
+
+<img src="data/photos/qualitative_grid.png" alt="Results" width="700">
+
+
+A key design principle of the project is separation of concerns. Each stage of the pipeline can be 
+modified independently (e.g., augmentations, loss functions, activation functions, optimizers, 
+learning-rate schedulers) without affecting the remaining components. As a result, the repository 
+serves both as a research-oriented experimentation environment and as an engineering deliverable 
+that supports reproducibility and transparent reporting within the thesis.
+
+
+---
+
+## Key features
+
+- **Controlled from a single file**: via `config.yaml`
+- **Dataset preparation**: NIfTI volumes to per-slice NumPy (`slice_XXX.npy`, `mask_XXX.npy`)
+- **Whole training pipeline**: checkpoints, best-weight saving, epoch-level metrics saved to JSON
+- **Metrics** Dice, IoU, Precision, Recall, Specificity, HD95
+- **Notebooks** for reproducibility, with Python modules under `src/`
+
+---
+
+## Project structure
+
+```
+PracaInzynierska/
+├── config.yaml                  # Project configration and parameters
+├── requirements.txt
+├── notebooks/                   # Notebook that explain whole process
+├── data/                        # Experiment outputs and other data
+├── src/
+│   ├── config/                  # Handling and loading config file
+│   ├── dataset_handler/         # Handling data, loaders and transforms
+│   ├── model/
+│   │   ├── core/                # Implementation of U-Net architecture
+│   │   └── functional/          # Loss functions and metrics
+│   ├── prepare_dataset/         # Preparing raw dataset, splitting, preprocessing
+│   ├── processes/               # Builders and training/validation/inference process
+│   └── utils/                   # Plotting/visualization helpers
+└── tests/                       # Pytest unit tests
+```
+
+---
+
+## U-Net
+
+<img src="data/photos/u-net-architecture.png" alt="Model" width="700">
+
+---
+
+## Data
+
+<img src="data/photos/Untitled.png" alt="Modalities" width="700">
+
+### Raw data (NIfTI)
+
+The dataset preparation tools assume **one folder per patient/case**, containing NIfTI files whose modality is encoded in the filename:
+
+- Example: `BraTS-GLI-00000-000-t1n.nii.gz` → modality is `t1n` (the part after the last `-`)
+- A segmentation file uses modality `seg`, e.g. `...-seg.nii.gz`
+
+Common modalities in BraTS-like datasets include `t1n`, `t1c`, `t2w`, `t2f`.
+
+### Processed data
+
+After preprocessing, each patient folder should look like:
+
+```
+processed/train/<patient_id>/
+  slice_000.npy      # shape: (4, H, W), float32
+  slice_001.npy
+  ...
+  mask_000.npy       # shape: (1, H, W), uint8
+  mask_001.npy
+  ...
+```
+
+---
+
+## Config file
+
+---
+
+## Environment setup
+
+### 1) Create a virtual environment (recommended)
+
+```bash
+python -m venv .venv
+# Linux/macOS
+source .venv/bin/activate
+# Windows
+.venv\Scripts\activate
+```
+
+### 2) Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+> **GPU training:** install a CUDA-enabled PyTorch build that matches your CUDA version.
+
+---
+
+## Testing
+
+Run unit tests with:
+
+```bash
+pytest -q
+```
