@@ -4,9 +4,10 @@ import pytest
 from src.core.model.functional.metrics import (
     dice_score,
     iou_score,
+    precision,
     recall,
     specificity,
-    hd95
+    hd95,
 )
 
 
@@ -115,3 +116,23 @@ def test_hd95_perfect(dummy_perfect_prediction):
     assert abs(res["mean"]) < 1e-5
     for v in res["per_class"].values():
         assert abs(v) < 1e-5
+
+
+def test_precision_random(dummy_random_prediction):
+    y_true, y_pred, num_classes = dummy_random_prediction
+    res = precision(y_pred, y_true, num_classes=num_classes)
+
+    assert isinstance(res, dict)
+    assert "mean" in res and "per_class" in res
+    assert 0.0 <= res["mean"] <= 1.0
+    for v in res["per_class"].values():
+        assert 0.0 <= v <= 1.0
+
+
+def test_precision_perfect(dummy_perfect_prediction):
+    y_true, y_pred, num_classes = dummy_perfect_prediction
+    res = precision(y_pred, y_true, num_classes=num_classes)
+
+    assert abs(res["mean"] - 1.0) < 1e-5
+    for v in res["per_class"].values():
+        assert abs(v - 1.0) < 1e-5

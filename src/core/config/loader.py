@@ -55,6 +55,14 @@ def load_config(path: str | Path) -> ConfigContent:
 
 
 def _build_config(d: dict, data_path: str) -> ConfigContent:
+    """
+    Validate and assemble a :class:`ConfigContent` from the raw YAML dict.
+
+    :param d: Top-level mapping loaded from YAML.
+    :param data_path: Absolute data root path used to resolve relative directory entries.
+    :raises ConfigValidationError: If any required keys are missing or values are invalid.
+    :return: Fully populated :class:`ConfigContent`.
+    """
     issues: list[ConfigIssue] = []
 
     required_top = [
@@ -141,6 +149,15 @@ def _build_config(d: dict, data_path: str) -> ConfigContent:
 # -----------------------------
 
 def _parse_paths_block(value, path: str, data_path: str, issues: list[ConfigIssue]) -> PathsConfig:
+    """
+    Parse a paths block (raw_paths / processed_paths / sample_paths) into a :class:`PathsConfig`.
+
+    :param value: Raw value of the block from the YAML dict.
+    :param path: Config key path used in issue messages.
+    :param data_path: Data root prepended to each relative directory string.
+    :param issues: Accumulator list for validation issues.
+    :return: :class:`PathsConfig` with resolved directory paths.
+    """
     m = _require_dict(value, path, issues)
 
     raw_dir = _require_nonempty_str(m.get("raw_dir"), f"{path}.raw_dir", issues)
@@ -156,6 +173,16 @@ def _parse_paths_block(value, path: str, data_path: str, issues: list[ConfigIssu
 
 
 def _parse_dataset_percent(value, path: str, issues: list[ConfigIssue]) -> DataPercentConfig:
+    """
+    Parse the ``dataset_percent`` block into a :class:`DataPercentConfig`.
+
+    Each fraction must be a float in ``[0, 1]``.
+
+    :param value: Raw value of the block.
+    :param path: Config key path used in issue messages.
+    :param issues: Accumulator list for validation issues.
+    :return: :class:`DataPercentConfig` with train/val/test fractions.
+    """
     m = _require_dict(value, path, issues)
 
     train = _require_float(m.get("train"), f"{path}.train", issues)
@@ -170,6 +197,14 @@ def _parse_dataset_percent(value, path: str, issues: list[ConfigIssue]) -> DataP
 
 
 def _parse_transforms(value, path: str, issues: list[ConfigIssue]) -> TransformsConfig:
+    """
+    Parse a transform sequence (list of dicts each with a ``name`` key) into a :class:`TransformsConfig`.
+
+    :param value: Raw value of the transform list.
+    :param path: Config key path used in issue messages.
+    :param issues: Accumulator list for validation issues.
+    :return: :class:`TransformsConfig` wrapping the validated transform list.
+    """
     seq = _require_list(value, path, issues)
 
     transforms: list[dict] = []
@@ -192,6 +227,14 @@ def _parse_transforms(value, path: str, issues: list[ConfigIssue]) -> Transforms
 
 
 def _parse_loader_split(value, path: str, issues: list[ConfigIssue]) -> DataLoaderConfig:
+    """
+    Parse one DataLoader split block into a :class:`DataLoaderConfig`.
+
+    :param value: Raw value of the loader split block.
+    :param path: Config key path used in issue messages (e.g. ``"loader.train"``).
+    :param issues: Accumulator list for validation issues.
+    :return: :class:`DataLoaderConfig` for the split.
+    """
     m = _require_dict(value, path, issues)
 
     batch_size = _require_int(m.get("batch_size"), f"{path}.batch_size", issues)
@@ -224,6 +267,14 @@ def _parse_loader_split(value, path: str, issues: list[ConfigIssue]) -> DataLoad
 
 
 def _parse_model(value, path: str, issues: list[ConfigIssue]) -> ModelConfig:
+    """
+    Parse the ``model`` block into a :class:`ModelConfig`.
+
+    :param value: Raw value of the model block.
+    :param path: Config key path used in issue messages.
+    :param issues: Accumulator list for validation issues.
+    :return: :class:`ModelConfig` with architecture parameters.
+    """
     m = _require_dict(value, path, issues)
 
     input_channels = _require_int(m.get("input_channels"), f"{path}.input_channels", issues)
@@ -260,6 +311,14 @@ def _parse_model(value, path: str, issues: list[ConfigIssue]) -> ModelConfig:
 
 
 def _parse_activation(value, path: str, issues: list[ConfigIssue]) -> ActivationConfig:
+    """
+    Parse the ``activation`` block into an :class:`ActivationConfig`.
+
+    :param value: Raw value of the activation block.
+    :param path: Config key path used in issue messages.
+    :param issues: Accumulator list for validation issues.
+    :return: :class:`ActivationConfig` with encoder and decoder activation dicts.
+    """
     m = _require_dict(value, path, issues)
 
     enc = _require_dict(m.get("encoder"), f"{path}.encoder", issues)
@@ -275,6 +334,17 @@ def _parse_activation(value, path: str, issues: list[ConfigIssue]) -> Activation
 
 
 def _parse_loss(value, path: str, issues: list[ConfigIssue]) -> LossConfig:
+    """
+    Parse the ``loss`` block into a :class:`LossConfig`.
+
+    Validates type-specific parameters (eps for Dice, gamma for Focal,
+    dice_weight + focal_weight summing to 1.0 for Combined).
+
+    :param value: Raw value of the loss block.
+    :param path: Config key path used in issue messages.
+    :param issues: Accumulator list for validation issues.
+    :return: :class:`LossConfig` with type and types dict.
+    """
     m = _require_dict(value, path, issues)
 
     _require_nonempty_str(m.get("type"), f"{path}.type", issues)
@@ -305,6 +375,14 @@ def _parse_loss(value, path: str, issues: list[ConfigIssue]) -> LossConfig:
 
 
 def _parse_metrics(value, path: str, issues: list[ConfigIssue]) -> MetricConfig:
+    """
+    Parse a list of metric name strings into a :class:`MetricConfig`.
+
+    :param value: Raw value expected to be a list of strings.
+    :param path: Config key path used in issue messages.
+    :param issues: Accumulator list for validation issues.
+    :return: :class:`MetricConfig` with the validated metric name list.
+    """
     seq = _require_list(value, path, issues)
 
     metrics: list[str] = []
@@ -317,6 +395,14 @@ def _parse_metrics(value, path: str, issues: list[ConfigIssue]) -> MetricConfig:
 
 
 def _parse_optimizer(value, path: str, issues: list[ConfigIssue]) -> OptimizerConfig:
+    """
+    Parse the ``optimizer`` block into an :class:`OptimizerConfig`.
+
+    :param value: Raw value of the optimizer block.
+    :param path: Config key path used in issue messages.
+    :param issues: Accumulator list for validation issues.
+    :return: :class:`OptimizerConfig` with type and optimizers dict.
+    """
     m = _require_dict(value, path, issues)
 
     _require_nonempty_str(m.get("type"), f"{path}.type", issues)
@@ -330,6 +416,14 @@ def _parse_optimizer(value, path: str, issues: list[ConfigIssue]) -> OptimizerCo
 
 
 def _parse_scheduler(value, path: str, issues: list[ConfigIssue]) -> SchedulerConfig:
+    """
+    Parse the ``scheduler`` block into a :class:`SchedulerConfig`.
+
+    :param value: Raw value of the scheduler block.
+    :param path: Config key path used in issue messages.
+    :param issues: Accumulator list for validation issues.
+    :return: :class:`SchedulerConfig` with type and schedulers dict.
+    """
     m = _require_dict(value, path, issues)
 
     _require_nonempty_str(m.get("type"), f"{path}.type", issues)
@@ -356,6 +450,14 @@ def _parse_scheduler(value, path: str, issues: list[ConfigIssue]) -> SchedulerCo
 
 
 def _parse_training(value, path: str, issues: list[ConfigIssue]) -> TrainingConfig:
+    """
+    Parse the ``training`` block into a :class:`TrainingConfig`.
+
+    :param value: Raw value of the training block.
+    :param path: Config key path used in issue messages.
+    :param issues: Accumulator list for validation issues.
+    :return: :class:`TrainingConfig` with training hyper-parameters.
+    """
     m = _require_dict(value, path, issues)
 
     epochs = _require_int(m.get("epochs"), f"{path}.epochs", issues)
@@ -381,6 +483,13 @@ def _parse_training(value, path: str, issues: list[ConfigIssue]) -> TrainingConf
 
 
 def _cross_checks(*, optimizer: OptimizerConfig, scheduler: SchedulerConfig, issues: list[ConfigIssue]) -> None:
+    """
+    Perform cross-field validation: ensure the active optimizer/scheduler type exists in its ``types`` dict.
+
+    :param optimizer: Parsed :class:`OptimizerConfig`.
+    :param scheduler: Parsed :class:`SchedulerConfig`.
+    :param issues: Accumulator list for validation issues.
+    """
     if isinstance(optimizer.type, str) and optimizer.type:
         if isinstance(optimizer.optimizers, dict) and optimizer.type not in optimizer.optimizers:
             issues.append(ConfigIssue("optimizer.type", f"'{optimizer.type}' not present in optimizer.optimizers"))
@@ -395,6 +504,7 @@ def _cross_checks(*, optimizer: OptimizerConfig, scheduler: SchedulerConfig, iss
 # -----------------------------
 
 def _require_dict(value, path: str, issues: list[ConfigIssue]) -> dict:
+    """Return ``value`` if it is a dict, otherwise record an issue and return ``{}``."""
     if not isinstance(value, dict):
         issues.append(ConfigIssue(path, f"must be a mapping/dict, got {type(value).__name__}"))
         return {}
@@ -402,6 +512,7 @@ def _require_dict(value, path: str, issues: list[ConfigIssue]) -> dict:
 
 
 def _require_list(value, path: str, issues: list[ConfigIssue]) -> list:
+    """Return ``value`` if it is a list, otherwise record an issue and return ``[]``."""
     if not isinstance(value, list):
         issues.append(ConfigIssue(path, f"must be a list, got {type(value).__name__}"))
         return []
@@ -409,6 +520,11 @@ def _require_list(value, path: str, issues: list[ConfigIssue]) -> list:
 
 
 def _require_nonempty_str(value, path: str, issues: list[ConfigIssue] | None, hard_fail: bool = False) -> str | None:
+    """
+    Return ``value`` if it is a non-empty string, otherwise record an issue and return ``None``.
+
+    :param hard_fail: If True, raise :class:`ConfigParseError` immediately instead of appending to issues.
+    """
     if isinstance(value, str) and value.strip():
         return value
     if hard_fail:
@@ -419,6 +535,7 @@ def _require_nonempty_str(value, path: str, issues: list[ConfigIssue] | None, ha
 
 
 def _require_bool(value, path: str, issues: list[ConfigIssue]) -> bool | None:
+    """Return ``value`` if it is a bool, otherwise record an issue and return ``None``."""
     if isinstance(value, bool):
         return value
     issues.append(ConfigIssue(path, f"must be a boolean, got {type(value).__name__}"))
@@ -426,6 +543,7 @@ def _require_bool(value, path: str, issues: list[ConfigIssue]) -> bool | None:
 
 
 def _require_int(value, path: str, issues: list[ConfigIssue]) -> int | None:
+    """Return ``value`` coerced to int if possible, otherwise record an issue and return ``None``."""
     if isinstance(value, bool):
         issues.append(ConfigIssue(path, "must be an int, got bool"))
         return None
@@ -443,6 +561,7 @@ def _require_int(value, path: str, issues: list[ConfigIssue]) -> int | None:
 
 
 def _require_float(value, path: str, issues: list[ConfigIssue]) -> float | None:
+    """Return ``value`` coerced to float if possible, otherwise record an issue and return ``None``."""
     if isinstance(value, bool):
         issues.append(ConfigIssue(path, "must be a number, got bool"))
         return None
@@ -459,6 +578,7 @@ def _require_float(value, path: str, issues: list[ConfigIssue]) -> float | None:
 
 
 def _require_list_int(value, path: str, issues: list[ConfigIssue]) -> list[int]:
+    """Return a list of positive ints parsed from ``value``, recording issues for any invalid entries."""
     seq = _require_list(value, path, issues)
     out: list[int] = []
     for i, v in enumerate(seq):

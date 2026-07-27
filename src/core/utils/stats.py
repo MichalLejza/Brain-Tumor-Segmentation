@@ -4,6 +4,16 @@ from tqdm import tqdm
 
 
 def print_data_stats(root_dir: str):
+    """
+    Compute and print detailed statistics for a preprocessed MRI dataset.
+
+    Iterates over ``train``, ``val``, and ``test`` subdirectories under ``root_dir``,
+    collecting per-split counts of patients, slices, masks, pixel-class distributions,
+    array shapes, intensity ranges, and brain/tumor coverage histograms.
+
+    :param root_dir: Path to the dataset root directory containing ``train/``, ``val/``, and ``test/`` splits.
+    :raises FileNotFoundError: If ``root_dir`` does not exist.
+    """
     if not os.path.exists(root_dir):
         raise FileNotFoundError(f"[ERROR] Directory '{root_dir}' does not exist.")
 

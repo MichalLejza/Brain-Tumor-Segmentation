@@ -1,3 +1,7 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent))
+
 import streamlit as st
 import base64
 from PIL import Image
@@ -21,29 +25,47 @@ st.markdown("""
 
 st.divider()
 
+# Pobierz listę pacjentów
+try:
+    patients = get_patients()
+except RuntimeError as e:
+    st.error(f"❌ {e}")
+    st.stop()
+
 # Wybór pacjenta i slice'a
 col1, col2 = st.columns(2)
 with col1:
-    patients = get_patients()
     patient_id = st.selectbox("Select patient", patients)
 
-with col2:
+try:
     total_slices = get_patient_slices(patient_id)
+except RuntimeError as e:
+    st.error(f"❌ {e}")
+    st.stop()
+
+with col2:
     slice_idx = st.slider("Slice index", 0, total_slices - 1, total_slices // 2)
 
 # Predykcja
 if st.button("🔬 Run Prediction", type="primary"):
-    with st.spinner("Running U-Net inference..."):
-        result = predict_slice(patient_id, slice_idx)
+    try:
+        with st.spinner("Running U-Net inference..."):
+            result = predict_slice(patient_id, slice_idx)
+        st.session_state["predict_result"] = result
+    except RuntimeError as e:
+        st.error(f"❌ {e}")
+        st.stop()
+
+if "predict_result" in st.session_state:
+    result = st.session_state["predict_result"]
 
     st.success(f"✅ Done! DICE score: **{result['dice_score']:.4f}**")
     st.divider()
 
-    # Wyświetl trzy obrazki
-    col1, col2, col3 = st.columns(3)
-
     def decode_img(b64: str) -> Image.Image:
         return Image.open(io.BytesIO(base64.b64decode(b64)))
+
+    col1, col2, col3 = st.columns(3)
 
     with col1:
         st.subheader("Original slice")

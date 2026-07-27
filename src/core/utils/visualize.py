@@ -5,6 +5,14 @@ import os
 
 
 def visualize_transform(slice: np.ndarray, slice_transformed, mask, mask_transformed) -> None:
+    """
+    Display original and augmented slice/mask pairs in a 2×2 grid.
+
+    :param slice: Original image array of shape ``(C, H, W)``.
+    :param slice_transformed: Augmented image array of the same shape.
+    :param mask: Original mask array.
+    :param mask_transformed: Augmented mask array.
+    """
     fig, axes = plt.subplots(2, 2, figsize=(10, 10))
     axes[0, 0].imshow(slice[0], cmap='gray')
     axes[0, 0].set_title("T1c")
@@ -24,6 +32,11 @@ def visualize_transform(slice: np.ndarray, slice_transformed, mask, mask_transfo
 
 
 def visualize_numpy_slice(data: np.ndarray) -> None:
+    """
+    Display all four MRI modalities of a single slice side-by-side.
+
+    :param data: Numpy array of shape ``(4, H, W)`` with channels ordered t1c, t1n, t2f, t2w.
+    """
     modality = ['t1c', 't1n', 't2f', 't2w']
 
     fig, axes = plt.subplots(1, 4, figsize=(20, 5))
@@ -35,6 +48,12 @@ def visualize_numpy_slice(data: np.ndarray) -> None:
 
 
 def visualise_slice_mask(patient_dir: str, saving_dir: str) -> None:
+    """
+    Save side-by-side slice/mask PNG images for every slice in a patient directory.
+
+    :param patient_dir: Path to a patient folder containing ``slice_*.npy`` and ``mask_*.npy`` files.
+    :param saving_dir: Directory where output PNG images will be written (created if absent).
+    """
     os.makedirs(saving_dir, exist_ok=True)
 
     slices = sorted(f for f in os.listdir(patient_dir) if f.endswith('.npy') and f.startswith('slice_'))
@@ -60,6 +79,14 @@ def visualise_slice_mask(patient_dir: str, saving_dir: str) -> None:
 
 
 def visualise_100_masks(sample_dir: str, saving_dir: str) -> None:
+    """
+    Save a 7×7 grid of evenly spaced mask slices for each patient folder in ``sample_dir``.
+
+    Only patients with at least 100 mask slices are processed.
+
+    :param sample_dir: Root directory whose sub-folders each represent a patient.
+    :param saving_dir: Directory where output PNG grids will be written (created if absent).
+    """
     os.makedirs(saving_dir, exist_ok=True)
 
     for folder_name in os.listdir(sample_dir):
@@ -93,6 +120,15 @@ def visualise_100_masks(sample_dir: str, saving_dir: str) -> None:
 
 
 def visualize_100_photos(sample_dir: str, saving_dir: str, modality: int) -> None:
+    """
+    Save a 7×7 grid of evenly spaced slice images for each patient folder in ``sample_dir``.
+
+    Only patients with at least 100 slice files are processed.
+
+    :param sample_dir: Root directory whose sub-folders each represent a patient.
+    :param saving_dir: Directory where output PNG grids will be written (created if absent).
+    :param modality: Channel index to display (0=t1c, 1=t1n, 2=t2f, 3=t2w).
+    """
     os.makedirs(saving_dir, exist_ok=True)
 
     for folder_name in os.listdir(sample_dir):
@@ -125,6 +161,13 @@ def visualize_100_photos(sample_dir: str, saving_dir: str, modality: int) -> Non
         plt.close()
 
 def visualize_numpy_array_double(data: np.ndarray, mask: np.ndarray, modality_num: int = 0) -> None:
+    """
+    Display one MRI modality and its corresponding mask side-by-side.
+
+    :param data: Image array of shape ``(C, H, W)``.
+    :param mask: Mask array of shape ``(1, H, W)`` or ``(H, W)``.
+    :param modality_num: Channel index to display (0=t1c, 1=t2w, 2=t2f, 3=t1n).
+    """
     modality = ['t1c', 't2w', 't2f', 't1n']
 
     fig, axes = plt.subplots(1, 2, figsize=(20, 10))
@@ -139,6 +182,11 @@ def visualize_numpy_array_double(data: np.ndarray, mask: np.ndarray, modality_nu
     plt.show()
 
 def visualize_numpy_slice(data: np.ndarray) -> None:
+    """
+    Display all four MRI modalities of a single slice side-by-side.
+
+    :param data: Numpy array of shape ``(4, H, W)`` with channels ordered t1c, t1n, t2f, t2w.
+    """
     modality = ['t1c', 't1n', 't2f', 't2w']
 
     fig, axes = plt.subplots(1, 4, figsize=(20, 5))
@@ -151,6 +199,13 @@ def visualize_numpy_slice(data: np.ndarray) -> None:
 
 
 def visualize_sample_file(slice_path: Path) -> None:
+    """
+    Load a ``.npy`` slice file and display all four MRI modalities.
+
+    :param slice_path: Path to a ``slice_*.npy`` file with shape ``(4, H, W)``.
+    :raises FileNotFoundError: If the file does not exist.
+    :raises ValueError: If the array's first dimension is not 4.
+    """
     if not slice_path.exists():
         raise FileNotFoundError(f'Slice "{slice_path}" does not exists')
 
@@ -169,6 +224,13 @@ def visualize_sample_file(slice_path: Path) -> None:
 
 
 def visualize_sample_with_mask(patient_path: Path, slice_number: int = 80) -> None:
+    """
+    Display all four MRI modalities alongside the segmentation mask for one slice.
+
+    :param patient_path: Path to the patient directory containing ``slice_*.npy`` and ``mask_*.npy`` files.
+    :param slice_number: Zero-based slice index to display.
+    :raises ValueError: If either the slice or mask file does not exist.
+    """
     slice_path: Path = patient_path / f'slice_{slice_number:03d}.npy'
     mask_path: Path = patient_path / f'mask_{slice_number:03d}.npy'
     if not slice_path.exists() or (not mask_path.exists()):
@@ -192,6 +254,14 @@ def visualize_sample_with_mask(patient_path: Path, slice_number: int = 80) -> No
 
 
 def visualize_sample(patient_path: Path, modality_num: int = 0, slice_number: int = 80) -> None:
+    """
+    Display one MRI modality and its segmentation mask side-by-side for a single slice.
+
+    :param patient_path: Path to the patient directory.
+    :param modality_num: Channel index to display (0=t1c, 1=t1n, 2=t2f, 3=t2w).
+    :param slice_number: Zero-based slice index to display.
+    :raises ValueError: If either the slice or mask file does not exist.
+    """
     slice_path: Path = patient_path / f'slice_{slice_number:03d}.npy'
     mask_path: Path = patient_path / f'mask_{slice_number:03d}.npy'
     if not slice_path.exists() or (not mask_path.exists()):

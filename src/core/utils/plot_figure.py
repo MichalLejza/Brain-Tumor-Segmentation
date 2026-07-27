@@ -15,6 +15,13 @@ import matplotlib.pyplot as plt
 
 
 def load_figure(patient_path, number: int):
+    """
+    Load a single slice and its ground-truth mask from a patient directory.
+
+    :param patient_path: Path to the patient folder containing ``slice_*.npy`` and ``mask_*.npy`` files.
+    :param number: Index into the sorted list of slice/mask files.
+    :return: Tuple ``(image, mask)`` as numpy arrays.
+    """
     slices_files = sorted((f for f in os.listdir(patient_path) if f.startswith('slice_')))
     masks_files = sorted((f for f in os.listdir(patient_path) if f.startswith('mask_')))
 
@@ -120,6 +127,7 @@ def make_grid_figure_from_npy_folder(
 
     # Load first to infer shapes for sanity
     def _load(path: str) -> np.ndarray:
+        """Load a ``.npy`` file and validate that it is a 2-D or 3-D array."""
         arr = np.load(path)
         if arr.ndim not in (2, 3):
             raise ValueError(f"Unsupported array shape {arr.shape} in {path}. Expected 2D or 3D image.")
@@ -142,6 +150,7 @@ def make_grid_figure_from_npy_folder(
 
     # Helper to display an array robustly
     def _imshow(ax, arr: np.ndarray):
+        """Display ``arr`` on ``ax``, using colour mode for RGB/RGBA and greyscale otherwise."""
         # If RGB/RGBA, show directly
         if arr.ndim == 3 and arr.shape[2] in (3, 4):
             ax.imshow(arr, interpolation="nearest")

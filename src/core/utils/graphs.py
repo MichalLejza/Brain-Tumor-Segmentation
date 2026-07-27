@@ -7,6 +7,16 @@ from typing import Any, Dict, Optional
 
 
 def load_data(path: str) -> Dict[str, Any]:
+    """
+    Load per-epoch metric JSON files from a model experiment directory.
+
+    Scans ``<path>/metrics/`` for files named ``epoch_<N>.json`` and builds a
+    nested dictionary containing epoch indices and train/val metrics split by
+    mean and per-class (0–3) buckets.
+
+    :param path: Root directory of the experiment (must contain a ``metrics/`` subdirectory).
+    :return: Dictionary with keys ``epoch``, ``train``, and ``val``.
+    """
     data: Dict[str, Any] = {
         "epoch": [],
         "train": {"mean": {}, "0": {}, "1": {}, "2": {}, "3": {}},
@@ -20,6 +30,7 @@ def load_data(path: str) -> Dict[str, Any]:
     )
 
     def _ensure_list(split: str, bucket: str, metric_name: str, target_len: int) -> None:
+        """Ensure the metric list exists in the store and is padded to ``target_len`` with None."""
         store = data[split][bucket]
         if metric_name not in store:
             store[metric_name] = [None] * target_len
@@ -29,20 +40,22 @@ def load_data(path: str) -> Dict[str, Any]:
                 store[metric_name].extend([None] * missing)
 
     def _append_value(split: str, bucket: str, metric_name: str, value: Optional[float]) -> None:
+        """Pad the metric list to the current epoch length, then append ``value``."""
         target_len = len(data["epoch"]) - 1
         _ensure_list(split, bucket, metric_name, target_len)
         data[split][bucket][metric_name].append(value)
 
     def _process_split(content: Dict[str, Any], split: str) -> None:
+        """Extract all metrics from a single epoch's JSON content for one split (train/val)."""
         split_obj = content.get("metrics", {}).get(split, {})
 
-        # 1) loss jako metryka "loss"
+        # 1) include loss as a "loss" metric
         loss_val = split_obj.get("loss", None)
         _append_value(split, "mean", "loss", loss_val)
         for cls in ["0", "1", "2", "3"]:
-            _append_value(split, cls, "loss", None)  # loss nie jest per_class
+            _append_value(split, cls, "loss", None)  # loss is not a per-class metric
 
-        # 2) pozostałe metryki
+        # 2) remaining metrics
         metrics_obj = split_obj.get("metrics", {})
         for metric_name, metric_payload in metrics_obj.items():
             mean_val = metric_payload.get("mean", None)
@@ -53,8 +66,7 @@ def load_data(path: str) -> Dict[str, Any]:
                 cls_val = per_class.get(cls, None)
                 _append_value(split, cls, metric_name, cls_val)
 
-        # 3) wyrównanie brakujących metryk w tej epoce:
-        # jeśli jakaś metryka istnieje globalnie, ale w tej epoce jej nie było, dopisz None.
+        # 3) pad any metrics that exist globally but were absent this epoch with None
         target_len = len(data["epoch"])  # po dopisaniu epoki
         for bucket in ["mean", "0", "1", "2", "3"]:
             store = data[split][bucket]
@@ -76,6 +88,15 @@ def load_data(path: str) -> Dict[str, Any]:
 
 
 def plot(name: str, metric: str, values: pd.DataFrame, palette: dict[str, str], lower: bool = True) -> None:
+    """
+    Plot a single metric curve from a wide-format DataFrame.
+
+    :param name: Figure title.
+    :param metric: Y-axis label (metric name).
+    :param values: DataFrame with an ``epoch`` column and one column per series to plot.
+    :param palette: Mapping from series name to colour string.
+    :param lower: If True, place the legend in the lower-right corner; otherwise upper-right.
+    """
     df_long = values.melt(
         id_vars="epoch",
         var_name="type",
@@ -110,7 +131,21 @@ def plot(name: str, metric: str, values: pd.DataFrame, palette: dict[str, str], 
 def plot_train_val_side_by_side(name: str, metric: str, values: dict, palette: dict[str, str],
                                 lower_train: bool = True, lower_val: bool = True, train_title: str | None = None,
                                 val_title: str | None = None,) -> None:
+    """
+    Plot train and validation curves for one metric side-by-side on a shared figure.
+
+    :param name: Figure super-title.
+    :param metric: Y-axis label (metric name).
+    :param values: Dictionary with keys ``epoch``, ``train``, and ``val``; each split maps
+                   series name to a list of float values.
+    :param palette: Mapping from series name to colour string.
+    :param lower_train: If True, place the train legend in the lower-right corner.
+    :param lower_val: If True, place the validation legend in the lower-right corner.
+    :param train_title: Override title for the train subplot (defaults to ``"Train"``).
+    :param val_title: Override title for the validation subplot (defaults to ``"Validation"``).
+    """
     def _to_long_df(split_key: str) -> pd.DataFrame:
+        """Convert the split sub-dict into a long-format DataFrame suitable for seaborn."""
         if split_key not in values:
             raise KeyError(f"Brakuje klucza '{split_key}' w values. Dostępne: {list(values.keys())}")
 
@@ -169,6 +204,18 @@ def plot_train_val_side_by_side(name: str, metric: str, values: dict, palette: d
 
 
 def plot_graph(data_silu, data_elu, data_relu, over, metric, lower, name, palette) -> None:
+    """
+    Compare SiLU, ELU, and ReLU activation results for one metric side-by-side.
+
+    :param data_silu: Loaded experiment data for the SiLU model (output of ``load_data``).
+    :param data_elu: Loaded experiment data for the ELU model.
+    :param data_relu: Loaded experiment data for the ReLU model.
+    :param over: Bucket key to slice from each model's data (e.g. ``"mean"`` or ``"0"``).
+    :param metric: Metric name to extract from each bucket.
+    :param lower: Passed to ``plot_train_val_side_by_side`` as legend position flag.
+    :param name: Base title for the figure.
+    :param palette: Mapping from series name to colour string.
+    """
     data = {
         "epoch": data_relu["epoch"],
         "train": {

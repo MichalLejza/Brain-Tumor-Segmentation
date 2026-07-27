@@ -1,3 +1,48 @@
+# Data & secrets
 data/
-.venv/
 .env
+
+# Virtual environment
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+*.egg
+
+# PyTorch / ML
+*.pth
+*.pt
+*.ckpt
+*.pkl
+*.h5
+*.npy
+*.npz
+runs/
+logs/
+wandb/
+mlruns/
+outputs/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDEs
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db

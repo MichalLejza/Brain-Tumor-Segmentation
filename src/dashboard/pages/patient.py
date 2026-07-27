@@ -1,3 +1,8 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent))
+
+
 import streamlit as st
 import base64
 from PIL import Image
@@ -9,17 +14,27 @@ st.set_page_config(page_title="Patient", page_icon="🎬", layout="wide")
 st.title("🎬 Full Patient Inference")
 st.markdown("Run U-Net segmentation for all slices of a patient.")
 
-patients = get_patients()
+# Pobierz listę pacjentów
+try:
+    patients = get_patients()
+except RuntimeError as e:
+    st.error(f"❌ {e}")
+    st.stop()
+
 patient_id = st.selectbox("Select patient", patients)
 
 def decode_img(b64: str) -> Image.Image:
     return Image.open(io.BytesIO(base64.b64decode(b64)))
 
 if st.button("🚀 Run Full Inference", type="primary"):
-    with st.spinner("Running inference on all slices... this may take a while."):
-        data = predict_patient(patient_id)
-    st.session_state["patient_results"] = data["results"]
-    st.session_state["patient_id"] = patient_id
+    try:
+        with st.spinner("Running inference on all slices... this may take a while."):
+            data = predict_patient(patient_id)
+        st.session_state["patient_results"] = data["results"]
+        st.session_state["patient_id"] = patient_id
+    except RuntimeError as e:
+        st.error(f"❌ {e}")
+        st.stop()
 
 if "patient_results" in st.session_state:
     results = st.session_state["patient_results"]
