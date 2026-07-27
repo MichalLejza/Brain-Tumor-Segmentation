@@ -1,0 +1,32 @@
+services:
+
+  api:
+    build:
+      context: .
+      dockerfile: dockerfiles/api.Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      # wagi modelu
+      - ./data:/app/data
+      # dane testowe MRI
+      - /home/michal/data/MRI/processed/test:/app/data/test
+      # plik .env
+      - ./.env:/app/.env
+    env_file:
+      - .env
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: dockerfiles/dashboard.Dockerfile
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./.env:/app/.env
+    env_file:
+      - .env
+    depends_on:
+      - api
+    restart: unless-stopped
