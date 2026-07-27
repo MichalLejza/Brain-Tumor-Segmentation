@@ -1,7 +1,8 @@
 import requests
 from requests.exceptions import ConnectionError, Timeout, RequestException
+import os
 
-BASE_URL = "http://localhost:8000"
+BASE_URL = os.getenv("API_URL", "http://localhost:8000")
 
 
 def _handle_response(response: requests.Response) -> dict:
