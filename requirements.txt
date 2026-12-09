@@ -1,0 +1,16 @@
+scipy
+packaging
+pytest
+torch>=2.4.1
+torchvision>=0.19.1
+numpy>=2.3.3
+pandas
+opencv-python
+SimpleITK
+matplotlib
+seaborn
+tqdm
+PyYAML
+ipykernel
+jupyter
+notebook

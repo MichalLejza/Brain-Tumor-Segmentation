@@ -1,48 +1,41 @@
-# Data & secrets
-data/
-.env
+data/*
+!data/photos/
 
-# Virtual environment
-.venv/
-
-# Python
-__pycache__/
-*.py[cod]
-*.pyo
-*.pyd
-*.egg-info/
-dist/
-build/
-*.egg
-
-# PyTorch / ML
-*.pth
 *.pt
+*.pth
 *.ckpt
-*.pkl
-*.h5
+
 *.npy
 *.npz
+*.nii
+*.nii.gz
+
 runs/
 logs/
 wandb/
 mlruns/
-outputs/
 
-# Jupyter
-.ipynb_checkpoints/
-*.ipynb
+.env
+.env.*
 
-# Testing
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+
 .pytest_cache/
 .coverage
 htmlcov/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
 
-# IDEs
 .idea/
 .vscode/
-*.iml
-
-# OS
 .DS_Store
 Thumbs.db
