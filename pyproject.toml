@@ -46,11 +46,15 @@ all = [
 
 
 [tool.setuptools.packages.find]
-where = ["."]
-include = ["src*"]
+where = ["src"]
+include = ["segmentation*"]
 
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-v"
-pythonpath = ["."]
+pythonpath = ["src"]
+filterwarnings = [
+    # Emitted by SimpleITK's SWIG bindings on import, not by this project.
+    "ignore:builtin type Swig.* has no __module__ attribute:DeprecationWarning",
+]
