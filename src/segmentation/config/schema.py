@@ -261,7 +261,7 @@ class DataLoaderConfig:
 class ConfigContent:
     """Top-level container holding all parsed and validated configuration.
 
-    Produced by ``loader.load_config`` after the entire ``config.yaml`` file
+    Produced by ``yaml_parser.load_config`` after the entire ``config.yaml`` file
     has been parsed and validated. Grouping every sub-configuration into a
     single object gives downstream components a single import point and
     enables static type checking across the whole configuration surface.

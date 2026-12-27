@@ -1,4 +1,3 @@
-from .loader import load_config
 from .errors import ConfigError, ConfigParseError, ConfigValidationError, ConfigIssue
 from .schema import (
     ConfigContent,
@@ -14,6 +13,7 @@ from .schema import (
     TransformsConfig,
     DataLoaderConfig,
 )
+from .yaml_parser import load_config
 
 __all__ = [
     "load_config",

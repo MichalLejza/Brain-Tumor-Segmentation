@@ -3,16 +3,13 @@ from pathlib import Path
 
 import numpy as np
 
-
-def list_slice_files(patient_dir: Path) -> list[str]:
-    """Sorted names of the slice_*.npy files of one patient."""
-    return sorted(path.name for path in patient_dir.iterdir() if path.name.startswith("slice_"))
+from segmentation.data.loading.slice_mask_pairs import get_mask_path, list_slice_files
 
 
-def remove_slice_pair(patient_dir: Path, slice_name: str) -> None:
+def remove_slice_pair(slice_path: Path) -> None:
     """Delete a slice file and its matching mask file (slice_012.npy -> mask_012.npy), if present."""
-    (patient_dir / slice_name).unlink(missing_ok=True)
-    (patient_dir / slice_name.replace("slice_", "mask_")).unlink(missing_ok=True)
+    slice_path.unlink(missing_ok=True)
+    get_mask_path(slice_path).unlink(missing_ok=True)
 
 
 def filter_all_black_photos(patient_dir: Path) -> int:
@@ -27,13 +24,12 @@ def filter_all_black_photos(patient_dir: Path) -> int:
     if not patient_dir.is_dir():
         raise FileNotFoundError(f"Patient directory not found: {patient_dir}")
 
-    black_slices: list[str] = [
-        slice_name for slice_name in list_slice_files(patient_dir)
-        if np.count_nonzero(np.load(patient_dir / slice_name)) == 0
+    black_slices: list[Path] = [
+        slice_path for slice_path in list_slice_files(patient_dir) if np.count_nonzero(np.load(slice_path)) == 0
     ]
-    extra_black_slices: list[str] = black_slices[1:]
-    for slice_name in extra_black_slices:
-        remove_slice_pair(patient_dir, slice_name)
+    extra_black_slices: list[Path] = black_slices[1:]
+    for slice_path in extra_black_slices:
+        remove_slice_pair(slice_path)
     return len(extra_black_slices)
 
 
@@ -50,23 +46,23 @@ def filter_photos_without_tumor_by_percentage(patient_dir: Path, thresholds: dic
     :param thresholds: {(low, high): keep_ratio in [0, 1]}.
     :return: Number of slice/mask pairs removed.
     """
-    slices_by_interval: dict[tuple[int, int], list[str]] = {interval: [] for interval in thresholds}
-    for slice_name in list_slice_files(patient_dir):
-        mask: np.ndarray = np.load(patient_dir / slice_name.replace("slice_", "mask_"))
+    slices_by_interval: dict[tuple[int, int], list[Path]] = {interval: [] for interval in thresholds}
+    for slice_path in list_slice_files(patient_dir):
+        mask: np.ndarray = np.load(get_mask_path(slice_path))
         if np.isin(mask, [1, 2, 3, 4]).any():
             continue
-        image: np.ndarray = np.load(patient_dir / slice_name)
+        image: np.ndarray = np.load(slice_path)
         brain_percent: float = np.count_nonzero(image > 0) / image.size * 100
         for low, high in thresholds:
             if low < brain_percent <= high:
-                slices_by_interval[(low, high)].append(slice_name)
+                slices_by_interval[(low, high)].append(slice_path)
                 break
 
     removed_count: int = 0
-    for interval, slice_names in slices_by_interval.items():
-        np.random.shuffle(slice_names)
-        for slice_name in slice_names[int(len(slice_names) * thresholds[interval]):]:
-            remove_slice_pair(patient_dir, slice_name)
+    for interval, slice_paths in slices_by_interval.items():
+        np.random.shuffle(slice_paths)
+        for slice_path in slice_paths[int(len(slice_paths) * thresholds[interval]):]:
+            remove_slice_pair(slice_path)
             removed_count += 1
     return removed_count
 

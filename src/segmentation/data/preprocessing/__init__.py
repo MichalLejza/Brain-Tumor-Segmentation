@@ -1,4 +1,5 @@
-from .filter_raw import filter_damaged_photos
+from .damaged_scan_filter import filter_damaged_photos
+from .dataset_statistics import print_data_stats
 from .filter_slices import filter_data_black, filter_no_tumor_photos
 from .nifti_to_slices import prepare_dataset
 from .samples import create_samples
@@ -12,5 +13,6 @@ __all__ = [
     "filter_no_tumor_photos",
     "plan_split",
     "prepare_dataset",
+    "print_data_stats",
     "split_dataset",
 ]

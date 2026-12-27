@@ -2,7 +2,7 @@
 
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.4%2B-ee4c2c)
-![Tests](https://img.shields.io/badge/tests-302%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-305%20passing-brightgreen)
 
 This is a complete PyTorch pipeline for semantic segmentation of gliomas in multi-modal brain MRI. It takes raw BraTS NIfTI volumes, trains a 2D U-Net and produces patient-level, BraTS-style evaluation. It began as my bachelor's thesis and is now maintained as a standalone project.
 
@@ -19,7 +19,6 @@ This is a complete PyTorch pipeline for semantic segmentation of gliomas in mult
 - [Configuration](#configuration)
 - [Project structure](#project-structure)
 - [Testing](#testing)
-- [Limitations](#limitations)
 - [References](#references)
 
 ---
@@ -177,100 +176,46 @@ For GPU training, install a CUDA-enabled PyTorch build that matches your driver;
 
 ### 2. Point the config at your data
 
-In `config.yaml`, set `data_path` to the folder that holds the data. All other paths are relative to it:
+In `config.yaml`, set `data_path` to the folder that holds the data. All other data paths in the file are relative to it, so the defaults work if you keep the layout described in [Data](#data).
 
-```yaml
-data_path: '/path/to/MRI'
-```
+The remaining steps are done by calling functions of the `segmentation` package from your own script or notebook. Start each one by loading the config with `load_config` from `segmentation.config`; it holds the paths and settings that the other functions need.
 
 ### 3. Prepare the dataset
 
-```python
-from pathlib import Path
+Run these functions from `segmentation.data.preprocessing` once, in this order:
 
-from segmentation.config import load_config
-from segmentation.data.preprocessing import (
-    filter_damaged_photos,
-    filter_data_black,
-    filter_no_tumor_photos,
-    prepare_dataset,
-    split_dataset,
-)
+| Step | Function | What it does | Run on |
+|---|---|---|---|
+| 1 | `split_dataset` | Copies the downloaded cases into train, val and test. All scans of a patient stay in one split. | BraTS download |
+| 2 | `filter_damaged_photos` | Finds patients with abnormally high intensities, which indicate a damaged scan. | Raw data |
+| 3 | `prepare_dataset` | Converts the NIfTI volumes into one `.npy` file per slice. | Raw data |
+| 4 | `filter_data_black` | Removes completely black slices, keeping one per patient. | Train and val |
+| 5 | `filter_no_tumor_photos` | Removes a share of the tumor-free slices, so training isn't dominated by easy background. | Train only |
 
-config = load_config("config.yaml")
+Good to know:
 
-# Patient-level split: no patient ends up in two splits
-split_dataset(
-    main_folder="/path/to/BraTS2025-GLI-PRE-Challenge-TrainingData",
-    additional_folder="/path/to/ASNR-MICCAI-BraTS2023-GLI-Challenge-TrainingData",
-    dest_path=config.raw_dirs.raw_dir,
-    train_num=1200,
-    val_num=200,
-    test_num=50,
-)
+- **Split sizes:** this project uses 1200 training, 200 validation and 50 test cases. BraTS 2025 is the main source, and BraTS 2023 only tops up the training set.
+- **Damaged scans:** by default, `filter_damaged_photos` only prints a report. Check it first, then run the function again with `dry_run=False` to delete the listed folders. This project uses a 99th percentile threshold of 12000.
+- **Tumor-free slices:** you choose which share to keep, depending on how much of the slice is brain. This project keeps 70% for slices with up to 5% brain, 80% up to 15%, 90% up to 35%, and all slices above that.
+- **Test set:** don't filter it. Evaluation needs every slice of a patient.
 
-filter_damaged_photos(raw_dir=config.raw_dirs.raw_dir, threshold_p99=12000, dry_run=False)
-prepare_dataset(raw_dir=config.raw_dirs.raw_dir, processed_dir=config.processed_dirs.raw_dir)
-
-# Slice filtering applies to train and val only; test keeps every slice
-for split_dir in (config.processed_dirs.train_dir, config.processed_dirs.val_dir):
-    filter_data_black(split_path=Path(split_dir))
-# Keep ratio of tumor-free slices, by the percentage of the slice covered by brain
-filter_no_tumor_photos(
-    split_path=Path(config.processed_dirs.train_dir),
-    thresholds={
-        (0, 5): 0.7, (5, 10): 0.8, (10, 15): 0.8, (15, 20): 0.9, (20, 25): 0.9, (25, 30): 0.9,
-        (30, 35): 0.9, (35, 40): 1.0, (40, 45): 1.0, (45, 50): 1.0, (50, 100): 1.0,
-    },
-)
-```
-
-`filter_no_tumor_photos` thins out tumor-free training slices, mostly the edge slices that contain little brain, so the training set isn't dominated by easy background.
+To check the result, `print_data_stats` prints the number of patients, slices and labels in each split. `create_samples` copies a few random patients into a smaller dataset for quick experiments.
 
 ### 4. Train
 
-```python
-from segmentation.config import load_config
-from segmentation.data import DataHandler
-from segmentation.training import (
-    build_loss,
-    build_metrics,
-    build_model,
-    build_optimizer,
-    build_scheduler,
-    fit,
-)
+1. **Set up the experiment** in `config.yaml`: model, loss, optimizer, scheduler, metrics and number of epochs. See [Configuration](#configuration).
+2. **Create the data loaders** with `DataHandler` from `segmentation.data`, one for the train split and one for val.
+3. **Build the training objects** from the config. Each function reads its own section:
 
-config = load_config("config.yaml")
-train_loader = DataHandler(
-    config.processed_dirs, config.dataset_percent, config.train_loader, config.train_transforms, "train"
-).get_loader()
-val_loader = DataHandler(
-    config.processed_dirs, config.dataset_percent, config.val_loader, config.val_transforms, "val"
-).get_loader()
+   | Function | Import from | Config section |
+   |---|---|---|
+   | `build_model` | `segmentation.models` | `model`, `activation` |
+   | `build_metrics` | `segmentation.metrics` | `train_metrics`, `val_metrics` |
+   | `build_loss` | `segmentation.training` | `loss` |
+   | `build_optimizer` | `segmentation.training` | `optimizer` |
+   | `build_scheduler` | `segmentation.training` | `scheduler` |
 
-model = build_model(config.model, config.activations)
-optimizer = build_optimizer(model, config.optimizer)
-
-fit(
-    model=model,
-    optimizer=optimizer,
-    loss_function=build_loss(config.loss),
-    train_metrics=build_metrics(config.metrics),
-    val_metrics=build_metrics(config.val_metrics),
-    device=config.training.device,
-    train_loader=train_loader,
-    val_loader=val_loader,
-    epochs=config.training.epochs,
-    scheduler=build_scheduler(optimizer, config.scheduler, config.training.epochs, len(train_loader)),
-    mixed_precision=config.training.mixed_precision,
-    experiment_name="U-NET-SILU",
-    experiments_path="data",
-    save_best_on=config.training.save_best_on,
-    early_stopping=config.training.early_stopping,
-    early_stopping_patience=config.training.early_stopping_patience,
-)
-```
+4. **Start training** with `fit` from `segmentation.training`. Pass it the objects above, the values from the `training` section, a name for the experiment and the folder to save it in.
 
 Each run creates its own experiment folder:
 
@@ -283,33 +228,17 @@ data/U-NET-SILU/
   checkpoints/best.pt
 ```
 
-An interrupted run continues from its latest checkpoint with `resume_fit`, which takes the same arguments as `fit`.
+To continue an interrupted run, call `resume_fit` instead of `fit` with the same experiment name and folder. It picks up from the latest checkpoint.
+
+To plot the training curves, read the saved metrics with `load_data` from `segmentation.training` and pass them to `plot_run_comparison` from `segmentation.visualization`.
 
 ### 5. Evaluate
 
-```python
-import os
+1. **Load the trained model** with `load_model` from `segmentation.models`, giving it the path to `weights/best.pt`. The `model` and `activation` sections of the config must match the ones used in training.
+2. **Create a `Predictor`** from `segmentation.inference` with the model, the test transforms (`Transforms` from `segmentation.data`) and a device, such as `cuda` or `cpu`.
+3. **Run `evaluate_patients`** from `segmentation.inference` on the patient folders of the test split. It returns the Dice for WT, TC and ET per patient, and the mean over all patients.
 
-from segmentation.config import load_config
-from segmentation.inference import SegmentationInference
-from segmentation.training import build_model
-
-config = load_config("config.yaml")
-inference = SegmentationInference(
-    model=build_model(config.model, config.activations),
-    model_path="data/U-NET-SILU/weights/best.pt",
-    device="cuda",
-    class_colors={},
-    transform_list=config.test_transforms,
-)
-
-test_dir = config.processed_dirs.test_dir
-patients = [os.path.join(test_dir, name) for name in sorted(os.listdir(test_dir))]
-results = inference.evaluate_patients(patients)
-print(results["mean"])             # {'WT': ..., 'TC': ..., 'ET': ...}
-```
-
-`inference.visualize_series(patient_path, save_dir)` saves image, ground-truth and prediction overlays for every slice of a patient.
+To see the predictions, `visualize_series` from `segmentation.visualization` saves an image for every slice of a patient, with the scan, the ground truth and the prediction side by side.
 
 ---
 
@@ -351,16 +280,23 @@ PracaInzynierska/
 ├── config.yaml                  # The single experiment configuration
 ├── pyproject.toml               # Package metadata and dependencies
 ├── src/segmentation/            # Installable package (import segmentation)
-│   ├── config/                  # YAML loading, validation, typed schema
-│   ├── data/                    # Dataset, indexer, data loaders, transforms
+│   ├── brats/                   # Dataset facts: labels, regions, modalities, file names
+│   ├── config/                  # YAML parsing, validation, typed schema
+│   ├── data/
+│   │   ├── loading/             # Slice/mask pairs, indexer, dataset, data loaders
+│   │   ├── transforms/          # Augmentations and the transform pipeline
 │   │   └── preprocessing/       # Split, filtering, NIfTI to slices
-│   ├── models/                  # U-Net: blocks, encoder, decoder
-│   ├── training/                # Training loop, validation, factories, experiment I/O
-│   ├── losses.py                # Dice, Focal and combined loss
-│   ├── metrics.py               # Dice, IoU, precision, recall, specificity, HD95, BraTS regions
-│   ├── inference.py             # Prediction, overlays, patient-level evaluation
-│   └── visualization/           # Training curves and figure helpers
-├── tests/                       # Pytest suite (CPU only, no data needed)
+│   ├── models/                  # Building a model and loading its weights
+│   │   └── unet/                # U-Net: layers, blocks, encoder, decoder
+│   ├── metrics/                 # Pixel metrics, HD95, BraTS region Dice
+│   ├── training/
+│   │   ├── losses/              # Dice, Focal and combined loss
+│   │   ├── optimization/        # Optimizers and learning-rate schedulers
+│   │   ├── loop/                # Training loop, validation, resuming
+│   │   └── experiment/          # Weights, checkpoints, training history
+│   ├── inference/               # Prediction, mask overlays, patient-level evaluation
+│   └── visualization/           # Training curves and figures
+├── tests/segmentation/          # Pytest suite (CPU only, no data needed)
 ├── notebooks/                   # Original thesis notebooks (pre-refactor imports)
 └── data/photos/                 # Figures used in this README
 ```

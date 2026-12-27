@@ -1,8 +1,8 @@
 __all__ = [
+    "brats",
     "config",
     "data",
     "inference",
-    "losses",
     "metrics",
     "models",
     "training",

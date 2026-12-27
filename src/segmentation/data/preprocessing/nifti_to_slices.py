@@ -2,22 +2,9 @@ import os
 from pathlib import Path
 
 import numpy as np
-import SimpleITK as sitk
 from tqdm import tqdm
 
-from segmentation.data.preprocessing.io import get_all_file_types, get_file_from_modality
-
-
-def read_volume(volume_path: Path) -> np.ndarray:
-    """
-    Read a NIfTI volume as a (D, H, W) array.
-
-    :raises RuntimeError: If SimpleITK cannot read the file.
-    """
-    try:
-        return sitk.GetArrayFromImage(sitk.ReadImage(str(volume_path)))
-    except Exception as error:
-        raise RuntimeError(f"Failed to load image '{volume_path}': {error}") from error
+from segmentation.data.preprocessing.nifti_reader import get_all_file_types, get_file_from_modality, read_volume
 
 
 def load_modalities(patient_path: Path) -> tuple[np.ndarray, np.ndarray | None]:
